@@ -18,6 +18,7 @@
 6. [ ] Worktree diff review UI inside bot badge flow
 
 ## In progress
+- [ ] Bot activity dock tab (live cross-bot event feed) — delegated to subagent 'bot-activity-dev' (Ox Alpha); parent reviews + commits on its report. Renderer files locked to the child until then.
 - (none)
 
 ## Watcher notes (additions)
