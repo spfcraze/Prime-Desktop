@@ -206,6 +206,7 @@ function chooseHandoffTarget(source, live) {
   if (!text) { showNotice("Nothing to hand off yet", true); return; }
   const menu = document.createElement("div");
   menu.className = "mention-menu";
+  menu.setAttribute("data-dynamic", "1");
   menu.style.left = "50%";
   menu.style.transform = "translateX(-50%)";
   menu.style.top = "40%";
@@ -263,6 +264,7 @@ async function toggleMute(p) {
 function showWorktreeMenu(p, anchorEvent) {
   const menu = document.createElement("div");
   menu.className = "mention-menu";
+  menu.setAttribute("data-dynamic", "1");
   menu.style.left = "50%"; menu.style.transform = "translateX(-50%)";
   menu.style.top = "40%"; menu.style.bottom = "auto";
   const items = [
@@ -436,6 +438,7 @@ function onInputChange() {
 
 function showMentionMenu() {
   const menu = $("mention-menu");
+  if (!menu) return;
   menu.innerHTML = "";
   mentionState.matches.forEach((p, idx) => {
     const b = document.createElement("button");
@@ -459,7 +462,7 @@ function showMentionMenu() {
 
 function hideMentionMenu() {
   mentionState.open = false;
-  $("mention-menu").classList.add("hidden");
+  $("mention-menu")?.classList.add("hidden");
 }
 
 function completeMention(p) {
@@ -505,7 +508,7 @@ function saveDm(pid) {
   } catch {}
 }
 
-function openBotDm(p) {
+async function openBotDm(p) {
   if ((state.roundActive || state.parallelPending.size > 0 || dmActivePid)
       && !confirm("Bots are still working. Open the DM anyway? (running replies will land in their original chat)")) return;
   loadDm(p.id);
@@ -521,6 +524,12 @@ function openBotDm(p) {
   state.liveProfiles.clear();
   for (const m of loadDm(p.id)) renderDmMessage(p, m);
   input.placeholder = `Private chat with ${(p.emoji ?? "")} ${p.name} — Enter to send`;
+  if (p.worktree) {
+    const st = await api.invoke("profile:worktree:status", p.id).catch(() => null);
+    const changes = st?.ok ? (st.data.changes ?? []) : [];
+    addSystemNote(`🌿 @${p.name} works in its own git worktree (${p.worktreePath ?? ".pd-worktrees"})` +
+      (changes.length ? ` — unmerged changes: ${changes.join(", ")}` : " — clean"));
+  }
   updateWindowTitle();
   scrollBottom(true);
   input.focus();

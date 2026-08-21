@@ -161,7 +161,7 @@ export async function runDebugHooks(win) {
             const p = state.profiles.find((x) => x.worktree) ?? state.profiles[0];
             showWorktreeMenu(p, null);
             const labels = [...document.querySelectorAll(".mention-menu .mention-item")].map((x) => x.textContent);
-            document.querySelectorAll(".mention-menu").forEach((m) => m.remove());
+            document.querySelectorAll(".mention-menu[data-dynamic]").forEach((m) => m.remove());
             return { labels };
           })()
         `);
@@ -289,14 +289,30 @@ export async function runDebugHooks(win) {
             setView("group");
             state.roundActive = true;
             const logBefore = groupLog.length;
-            document.getElementById("input").value = "@Architect second message";
-            await sendPrompt();
+            try {
+              document.getElementById("input").value = "@Architect second message";
+              const steps = [];
+              for (const [label, fn] of [
+                ["trim", () => input.value.trim()],
+                ["ready", () => state.ready],
+                ["clear", () => { input.value = ""; }],
+                ["autoresize", () => autoresize()],
+                ["hideNotice", () => hideNotice()],
+                ["hideMentionMenu", () => hideMentionMenu()],
+                ["images", () => attachmentsToImageContent()],
+                ["mentions", () => parseMentions("@Architect second message")],
+              ]) {
+                try { steps.push(label + ":" + (fn() !== undefined ? String(typeof fn() === "object" ? "obj" : fn()) : "undef")); }
+                catch (e2) { steps.push(label + ":THREW " + (e2 && e2.message || e2)); break; }
+              }
+              return { steps };
+            } catch (e) { return { sendPromptErr: String(e && e.message || e) }; }
             await new Promise((r) => setTimeout(r, 200));
             const logAfter = groupLog.length;
             const textRestored = document.getElementById("input").value.includes("@Architect");
             state.roundActive = false;
             return { refused: logAfter === logBefore, textRestored };
-          })()
+          })().catch((e) => ({ err: String(e && e.message || e) }))
         `);
         console.log("[prime-desktop] cg dump:", JSON.stringify(cgDump));
 

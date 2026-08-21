@@ -753,7 +753,8 @@ input.addEventListener("keydown", (e) => {
 });
 input.addEventListener("click", () => hideMentionMenu());
 document.addEventListener("click", (e) => {
-  if (!$("mention-menu").contains(e.target) && e.target !== input) hideMentionMenu();
+  const mm = $("mention-menu");
+  if (mm && !mm.contains(e.target) && e.target !== input) hideMentionMenu();
 });
 
 /* ----- modal + sidebar wiring ----- */

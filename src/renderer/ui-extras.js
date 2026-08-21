@@ -104,6 +104,19 @@ const PALETTE_ACTIONS = [
     sendPrompt();
   } },
   { title: "Export all bots as JSON", kw: "bots export share json profiles", run: () => exportBots() },
+  { title: "Reset a bot's session memory", kw: "bot reset memory fresh session clear brain", run: async () => {
+      const p = state.profiles.find((x) => !x.muted) ?? state.profiles[0];
+      if (!p) { showNotice("No bots exist.", true); return; }
+      const name = prompt("Reset session memory for which bot? Enter name:", p.name);
+      if (!name) return;
+      const target = state.profiles.find((x) => x.name.toLowerCase() === name.trim().toLowerCase());
+      if (!target) { showNotice(`No bot named "${name}"`, true); return; }
+      const res = await api.invoke("profile:reset", target.id);
+      if (!res.ok) { showNotice(res.error, true); return; }
+      invalidateBotContext(target.id);
+      showNotice(`@${target.name}: session memory reset. Context will replay from recent chat on the next message.`);
+      setTimeout(hideNotice, 8000);
+  } },
   { title: "Import bots from JSON", kw: "bots import json profiles", run: () => importBots() },
   { title: "Export chat as markdown", kw: "export save markdown download", run: () => exportChat() },
   { title: "Open shell panel", kw: "terminal shell command run", run: () => { toggleDock(true); document.querySelector('.dock-tab[data-tab="shell"]').click(); } },

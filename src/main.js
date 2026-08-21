@@ -146,6 +146,7 @@ app.whenReady().then(async () => {
     handle("profiles:delete", (id) => profileManager.remove(id));
     handle("profile:prompt", (id, text, images) => profileManager.prompt(id, text, images));
     handle("profile:abort", (id) => profileManager.abort(id));
+    handle("profile:reset", (id) => { profileManager.disposeSession(id); return { reset: true }; });
     handle("profile:worktree:status", (id) => profileManager.worktreeStatus(id));
     handle("profile:worktree:merge", (id) => profileManager.mergeWorktree(id));
     handle("profile:worktree:diff", (id) => profileManager.worktreeDiff(id));
