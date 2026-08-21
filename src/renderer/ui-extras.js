@@ -1,0 +1,326 @@
+/* search, command palette, tts/fan-out, welcome, cheat-sheet */
+/* ================= conversation search ================= */
+let searchMatches = [];
+let searchIdx = -1;
+
+function clearSearch() {
+  for (const m of tInner.querySelectorAll("mark.find")) {
+    const parent = m.parentNode;
+    parent.replaceChild(document.createTextNode(m.textContent), m);
+    parent.normalize();
+  }
+  searchMatches = [];
+  searchIdx = -1;
+  $("search-count").textContent = "";
+}
+
+function runSearch(query) {
+  clearSearch();
+  if (!query || query.length < 2) return;
+  const walker = document.createTreeWalker(tInner, NodeFilter.SHOW_TEXT, {
+    acceptNode: (n) => n.parentElement?.closest(".copy-btn") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+  });
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  const q = query.toLowerCase();
+  for (const node of nodes) {
+    const text = node.nodeValue ?? "";
+    const lower = text.toLowerCase();
+    let pos = lower.indexOf(q);
+    if (pos === -1) continue;
+    const frag = document.createDocumentFragment();
+    let last = 0;
+    while (pos !== -1) {
+      frag.appendChild(document.createTextNode(text.slice(last, pos)));
+      const mark = document.createElement("mark");
+      mark.className = "find";
+      mark.textContent = text.slice(pos, pos + query.length);
+      frag.appendChild(mark);
+      searchMatches.push(mark);
+      last = pos + query.length;
+      pos = lower.indexOf(q, last);
+    }
+    frag.appendChild(document.createTextNode(text.slice(last)));
+    node.replaceWith(frag);
+  }
+  $("search-count").textContent = searchMatches.length ? `${searchMatches.length} matches` : "no matches";
+  searchIdx = -1;
+  nextMatch(1);
+}
+
+function nextMatch(delta) {
+  if (!searchMatches.length) return;
+  searchMatches[searchIdx]?.classList.remove("current");
+  searchIdx = (searchIdx + delta + searchMatches.length) % searchMatches.length;
+  const el = searchMatches[searchIdx];
+  el.classList.add("current");
+  el.scrollIntoView({ block: "center" });
+  $("search-count").textContent = `${searchIdx + 1}/${searchMatches.length} matches`;
+}
+
+function toggleSearch(show) {
+  const bar = $("search-bar");
+  const visible = show !== undefined ? show : bar.classList.contains("hidden");
+  bar.classList.toggle("hidden", !visible);
+  if (visible) { $("search-input").focus(); $("search-input").select(); }
+  else clearSearch();
+}
+
+$("search-input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter") { e.preventDefault(); nextMatch(e.shiftKey ? -1 : 1); }
+  if (e.key === "Escape") toggleSearch(false);
+});
+let searchTimer = null;
+$("search-input").addEventListener("input", (e) => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => runSearch(e.target.value.trim()), 250);
+});
+$("search-prev").addEventListener("click", () => nextMatch(-1));
+$("search-next").addEventListener("click", () => nextMatch(1));
+$("search-close").addEventListener("click", () => toggleSearch(false));
+
+/* ================= command palette ================= */
+const PALETTE_ACTIONS = [
+  { title: "New chat", kw: "new chat session", key: "Ctrl+N", run: () => $("new-chat").click() },
+  { title: "Toggle group chat view", kw: "group bots", key: "Ctrl+G", run: () => $("group-toggle").click() },
+  { title: "Toggle workspace files panel", kw: "files dock preview", key: "Ctrl+B", run: () => toggleDock() },
+  { title: "Search conversation", kw: "find", key: "Ctrl+F", run: () => toggleSearch(true) },
+  { title: "Stop the agent", kw: "abort stop", run: () => $("stop-btn").click() },
+  { title: "Compact context", kw: "compact summarize", run: () => $("compact-btn").click() },
+  { title: "Change working directory", kw: "cwd folder project", run: () => $("cwd-chip").click() },
+  { title: "New bot profile", kw: "bot profile create", run: () => openProfileModal() },
+  { title: "Toggle voice readout (TTS)", kw: "tts voice speak sound", run: () => $("tts-btn").click() },
+  { title: "Toggle fan-out mode", kw: "parallel round fanout", run: () => $("fanout-toggle").click() },
+  { title: "Closing summary of the group work", kw: "closing summary wrap up review loop group", run: () => {
+    if (state.view !== "group") setView("group");
+    const bot = activeProfiles()[0];
+    if (!bot) { showNotice("No bots available", true); return; }
+    input.value = `@${bot.name} Post a short closing summary of the group's work so far: what was done, which decisions were made, what is still open. Address it to the user.`;
+    sendPrompt();
+  } },
+  { title: "After-action review of this session", kw: "review retrospective aar summary what happened", run: () => {
+    if (state.view !== "main") setView("main");
+    input.value = "Produce a concise after-action review of the work in this session so far: (1) goal(s), (2) actions taken including files changed, (3) result and how it was verified, (4) risks and recommended next steps.";
+    sendPrompt();
+  } },
+  { title: "Export chat as markdown", kw: "export save markdown download", run: () => exportChat() },
+  { title: "Open shell panel", kw: "terminal shell command run", run: () => { toggleDock(true); document.querySelector('.dock-tab[data-tab="shell"]').click(); } },
+  { title: "Show files touched this session", kw: "changed files activity edits session", run: () => {
+    toggleDock(true);
+    document.querySelector('.dock-tab[data-tab="files"]').click();
+    if (!state.fileActivity.size) showNotice("No files touched yet this session.");
+  } },
+];
+
+let paletteSel = 0;
+let paletteFiltered = [];
+
+function paletteActions() {
+  const acts = [...PALETTE_ACTIONS];
+  for (const p of state.profiles) {
+    acts.push({ title: `Mention @${p.name}`, kw: "bot profile mention", run: () => mentionProfile(p) });
+    if (p.worktree) {
+      acts.push({ title: `Merge @${p.name} worktree into main`, kw: "worktree merge branch git", run: () => mergeWorktree(p) });
+      acts.push({ title: `Show @${p.name} worktree diff`, kw: "worktree diff git patch preview", run: async () => {
+        const res = await api.invoke("profile:worktree:diff", p.id);
+        if (!res.ok) { showNotice(res.error, true); return; }
+        toggleDock(true);
+        document.querySelector('.dock-tab[data-tab="preview"]').click();
+        $("preview-title").textContent = `@${p.name} worktree diff`;
+        $("preview-content").innerHTML = "";
+        const pre = document.createElement("pre");
+        pre.textContent = res.data || "(no changes)";
+        $("preview-content").appendChild(pre);
+      } });
+      acts.push({ title: `Show @${p.name} worktree changes`, kw: "worktree status git diff", run: async () => {
+        const res = await api.invoke("profile:worktree:status", p.id);
+        if (!res.ok) { showNotice(res.error, true); return; }
+        const changes = res.data.changes ?? [];
+        showNotice(changes.length ? `@${p.name} changed: ${changes.join(", ")}` : `@${p.name}: worktree is clean`);
+        setTimeout(hideNotice, 8000);
+      } });
+    }
+  }
+  for (const s of state.sessions.slice(0, 12)) {
+    acts.push({ title: `Open session: ${(s.firstMessage || s.id).slice(0, 60)}`, kw: "resume history", run: () => openSession(s.path) });
+  }
+  for (const f of state.recentFiles ?? []) {
+    acts.push({ title: `Preview file: ${f}`, kw: "recent file open view", run: () => { toggleDock(true); openPreview(f); } });
+  }
+  return acts;
+}
+
+function openPalette() {
+  $("palette-backdrop").classList.remove("hidden");
+  $("palette-input").value = "";
+  paletteSel = 0;
+  renderPalette("");
+  $("palette-input").focus();
+}
+function closePalette() { $("palette-backdrop").classList.add("hidden"); }
+
+function renderPalette(query) {
+  const q = query.toLowerCase();
+  paletteFiltered = paletteActions().filter((a) =>
+    !q || a.title.toLowerCase().includes(q) || a.kw.includes(q));
+  paletteSel = Math.min(paletteSel, Math.max(0, paletteFiltered.length - 1));
+  const list = $("palette-list");
+  list.innerHTML = "";
+  paletteFiltered.forEach((a, i) => {
+    const b = document.createElement("button");
+    b.className = "palette-item" + (i === paletteSel ? " sel" : "");
+    b.innerHTML = `<span>${esc(a.title)}</span>${a.key ? `<span class="pk">${a.key}</span>` : ""}`;
+    b.addEventListener("click", () => { closePalette(); a.run(); });
+    list.appendChild(b);
+  });
+  if (!paletteFiltered.length) list.innerHTML = '<div class="palette-empty">No matching commands</div>';
+}
+
+$("palette-input").addEventListener("input", (e) => { paletteSel = 0; renderPalette(e.target.value.trim()); });
+$("palette-input").addEventListener("keydown", (e) => {
+  if (e.key === "ArrowDown") { e.preventDefault(); paletteSel = Math.min(paletteSel + 1, paletteFiltered.length - 1); renderPalette($("palette-input").value.trim()); }
+  else if (e.key === "ArrowUp") { e.preventDefault(); paletteSel = Math.max(paletteSel - 1, 0); renderPalette($("palette-input").value.trim()); }
+  else if (e.key === "Enter") { e.preventDefault(); const a = paletteFiltered[paletteSel]; if (a) { closePalette(); a.run(); } }
+  else if (e.key === "Escape") closePalette();
+});
+$("palette-backdrop").addEventListener("mousedown", (e) => {
+  if (e.target === $("palette-backdrop")) closePalette();
+});
+
+/* ================= TTS + fan-out buttons ================= */
+$("tts-btn").addEventListener("click", () => {
+  state.tts = !state.tts;
+  $("tts-btn").classList.toggle("on", state.tts);
+  $("tts-btn").textContent = state.tts ? "🔊 TTS" : "🔇 TTS";
+  if (!state.tts) stopSpeaking();
+  try { localStorage.setItem("pd_tts", state.tts ? "1" : "0"); } catch {}
+});
+try { if (localStorage.getItem("pd_tts") === "1") $("tts-btn").click(); } catch {}
+
+/* theme toggle */
+function setTheme(light) {
+  document.body.classList.toggle("light", light);
+  $("theme-toggle").textContent = light ? "🌙" : "☀️";
+  try { localStorage.setItem("pd_theme", light ? "light" : "dark"); } catch {}
+}
+try { setTheme(localStorage.getItem("pd_theme") === "light"); } catch {}
+$("theme-toggle").addEventListener("click", () => setTheme(!document.body.classList.contains("light")));
+
+/* desktop notifications */
+let notifyOn = true;
+try { notifyOn = localStorage.getItem("pd_notify") !== "0"; } catch {}
+function setNotify(on) {
+  notifyOn = on;
+  $("notify-btn").classList.toggle("on", on);
+  $("notify-btn").textContent = on ? "🔔" : "🔕";
+  try { localStorage.setItem("pd_notify", on ? "1" : "0"); } catch {}
+}
+setNotify(notifyOn);
+$("notify-btn").addEventListener("click", () => setNotify(!notifyOn));
+
+function notifyDone(title, body) {
+  if (!notifyOn) return;
+  api.invoke("notify", { title, body });
+}
+
+$("fanout-toggle").addEventListener("click", () => {
+  state.fanout = state.fanout === "round" ? "parallel" : "round";
+  $("fanout-toggle").textContent = state.fanout === "parallel" ? "⇉ Parallel" : "↻ Round";
+  $("fanout-toggle").classList.toggle("active", state.fanout === "parallel");
+  $("synth-toggle").classList.toggle("hidden", !state.view || state.view !== "group" || state.fanout !== "parallel");
+});
+
+let synthOn = false;
+try { synthOn = localStorage.getItem("pd_synth") === "1"; } catch {}
+$("synth-toggle").classList.toggle("active", synthOn);
+state.synthesis = synthOn;
+$("synth-toggle").addEventListener("click", () => {
+  synthOn = !synthOn;
+  state.synthesis = synthOn;
+  $("synth-toggle").classList.toggle("active", synthOn);
+  try { localStorage.setItem("pd_synth", synthOn ? "1" : "0"); } catch {}
+});
+
+/* ================= welcome overlay ================= */
+function maybeShowWelcome() {
+  try {
+    if (localStorage.getItem("pd_welcomed") === "1") return;
+    if (state.sessions.length > 3) { localStorage.setItem("pd_welcomed", "1"); return; }
+  } catch { return; }
+  const el = document.createElement("div");
+  el.className = "modal-backdrop";
+  el.innerHTML = `<div class="modal welcome">
+    <div class="modal-title">Welcome to prime-agent desktop 👋</div>
+    <p class="welcome-p">A native GUI for your prime-agent CLI — same auth, models, and sessions.</p>
+    <ul class="welcome-list">
+      <li>💬 Chat with streaming replies, tools, and thinking</li>
+      <li>🤖 Create <b>bots</b> (bottom-left) with their own model & persona — mention them with <b>@Name</b>, run them in parallel, or in git worktrees</li>
+      <li>🗂 Browse and preview project files in the dock (Ctrl+B), with a real terminal</li>
+      <li>⌨️ Ctrl+K for everything, ? for shortcuts</li>
+    </ul>
+    <div class="modal-actions">
+      <button class="btn ghost" id="welcome-bot">Create a bot</button>
+      <button class="btn primary" id="welcome-ok">Start chatting</button>
+    </div></div>`;
+  document.body.appendChild(el);
+  const close = () => { el.remove(); try { localStorage.setItem("pd_welcomed", "1"); } catch {} };
+  el.querySelector("#welcome-ok").addEventListener("click", close);
+  el.querySelector("#welcome-bot").addEventListener("click", () => { close(); openProfileModal(); });
+}
+
+/* ================= shortcut cheat-sheet ================= */
+function toggleCheatSheet(show) {
+  let el = $("cheatsheet");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "cheatsheet";
+    el.className = "modal-backdrop";
+    el.innerHTML = `<div class="modal"><div class="modal-title">Keyboard shortcuts</div>
+      <table class="keys">
+        <tr><td>Ctrl+K</td><td>Command palette</td></tr>
+        <tr><td>Ctrl+F</td><td>Search conversation</td></tr>
+        <tr><td>Ctrl+N</td><td>New chat</td></tr>
+        <tr><td>Ctrl+G</td><td>Group chat view</td></tr>
+        <tr><td>Ctrl+B</td><td>Workspace panel</td></tr>
+        <tr><td>Esc</td><td>Stop agent / close overlays</td></tr>
+        <tr><td>@</td><td>Mention a bot (autocomplete)</td></tr>
+      </table>
+      <div class="modal-actions"><button class="btn ghost" id="cs-close">Close</button></div></div>`;
+    document.body.appendChild(el);
+    el.addEventListener("mousedown", (e) => { if (e.target === el) el.remove(); });
+    el.querySelector("#cs-close").addEventListener("click", () => el.remove());
+  } else if (!show) el.remove();
+}
+
+
+/* ================= keyboard shortcuts ================= */
+window.addEventListener("keydown", (e) => {
+  const mod = e.ctrlKey || e.metaKey;
+  if (!mod) {
+    if (e.key === "Escape") {
+      const cs = $("cheatsheet");
+      if (cs) { cs.remove(); return; }
+      if (!$("palette-backdrop").classList.contains("hidden")) { closePalette(); return; }
+      if (!$("modal-backdrop").classList.contains("hidden")) { closeProfileModal(); return; }
+      if (!$("search-bar").classList.contains("hidden")) { toggleSearch(false); return; }
+      if (state.streaming) $("stop-btn").click();
+    }
+    if (e.key === "?" && !e.ctrlKey && !e.metaKey && document.activeElement !== input) {
+      e.preventDefault();
+      toggleCheatSheet();
+    }
+    return;
+  }
+  const k = e.key.toLowerCase();
+  if (k === "s") { e.preventDefault(); exportChat(); }
+  else if (k === "=" || k === "+") { e.preventDefault(); api.setZoom(0.5); }
+  else if (k === "-") { e.preventDefault(); api.setZoom(-0.5); }
+  else if (k === "0") { e.preventDefault(); api.setZoom(0); }
+  else if (k === "k") { e.preventDefault(); openPalette(); }
+  else if (k === "f" && !$("search-bar").classList.contains("hidden")) { e.preventDefault(); $("search-input").focus(); }
+  else if (k === "f") { e.preventDefault(); toggleSearch(true); }
+  else if (k === "n") { e.preventDefault(); $("new-chat").click(); }
+  else if (k === "g") { e.preventDefault(); $("group-toggle").click(); }
+  else if (k === "b") { e.preventDefault(); toggleDock(); }
+});
+
