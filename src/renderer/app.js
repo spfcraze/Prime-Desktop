@@ -614,7 +614,14 @@ async function refreshSessions() {
   const list = $("session-list");
   list.innerHTML = "";
   const pinned = getPinned();
-  const sorted = [...state.sessions].sort((a, b) =>
+  const query = ($("session-filter")?.value ?? "").trim().toLowerCase();
+  const pool = state.sessions.filter((s) => {
+    if (!query) return true;
+    return (s.firstMessage ?? "").toLowerCase().includes(query)
+      || (s.name ?? "").toLowerCase().includes(query)
+      || (s.cwd ?? "").toLowerCase().includes(query);
+  });
+  const sorted = pool.sort((a, b) =>
     (pinned.has(b.path) ? 1 : 0) - (pinned.has(a.path) ? 1 : 0));
   for (const s of sorted) {
     const b = document.createElement("button");
@@ -624,7 +631,8 @@ async function refreshSessions() {
     const when = s.modified ? relTime(s.modified) : "";
     const isPinned = pinned.has(s.path);
     if (isPinned) b.classList.add("pinned");
-    b.innerHTML = `<span class="s-title">${isPinned ? "📌 " : ""}${esc(title)}</span><span class="s-meta">${esc(when)}</span>` +
+    const here = s.cwd && s.cwd === state.cwd ? '<span class="cwd-badge" title="Session in the current working directory">●</span>' : "";
+    b.innerHTML = `<span class="s-title">${isPinned ? "📌 " : ""}${esc(title)}</span><span class="s-meta">${esc(when)} ${here}</span>` +
       `<span class="pin-btn" title="${isPinned ? "Unpin" : "Pin to top"}">${isPinned ? "📍" : "📌"}</span>`;
     b.querySelector(".pin-btn").addEventListener("click", (e) => {
       e.stopPropagation();
@@ -635,6 +643,12 @@ async function refreshSessions() {
   }
   markActiveSession();
 }
+
+let sessionFilterTimer = null;
+$("session-filter")?.addEventListener("input", (e) => {
+  clearTimeout(sessionFilterTimer);
+  sessionFilterTimer = setTimeout(() => refreshSessions(), 200);
+});
 
 function markActiveSession() {
   for (const el of $("session-list").children) {

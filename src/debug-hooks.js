@@ -92,6 +92,23 @@ export async function runDebugHooks(win) {
         `);
         console.log("[prime-desktop] v6 dump:", JSON.stringify(v6Dump));
 
+        // Verify session filter + cwd badge.
+        const sfDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            document.getElementById("session-filter").value = "prime";
+            refreshSessions();
+            await new Promise((r) => setTimeout(r, 400));
+            const filtered = document.querySelectorAll("#session-list .session-item").length;
+            const badges = document.querySelectorAll(".cwd-badge").length;
+            document.getElementById("session-filter").value = "";
+            refreshSessions();
+            await new Promise((r) => setTimeout(r, 400));
+            const all = document.querySelectorAll("#session-list .session-item").length;
+            return { filtered, badges, all };
+          })()
+        `);
+        console.log("[prime-desktop] sf dump:", JSON.stringify(sfDump));
+
         // Verify bot-context invalidation helper.
         const amnDump = await win.webContents.executeJavaScript(
           `({ hasFn: typeof invalidateBotContext === "function",

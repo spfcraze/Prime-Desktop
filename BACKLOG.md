@@ -10,6 +10,8 @@
 - (none)
 
 ## Enhancements (watcher turn)
+- [x] 2026-08-21 Session sidebar: live filter box (title/message/cwd) + ● badge for sessions in the current working directory (61 → 11 filtered, verified)
+- [x] 2026-08-21 ARCHITECTURE.md: module map, event flow, module rules, verification story
 - [x] 2026-08-21 Long-term bot memory seeding (arxiv SGMem/MemRouter-inspired): after app restart, a bot's first prompt carries up to 30 messages of group history (12 within a run)
 - [x] 2026-08-21 README feature list completed (welcome, handoff, synthesis, mute, zoom, export shortcut); stale 0.1.0 artifacts removed
 
