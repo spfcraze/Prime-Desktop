@@ -266,5 +266,51 @@ test("profiles: export/import JSON roundtrip", async () => {
   assert.equal(pm2.list()[1].muted, true);
 });
 
+// 9. session-search: matching, snippets, caps, bad-file tolerance
+test("sessions: search matches JSONL text with readable snippets", async () => {
+  const { searchSessions } = await import(path.join(root, "src/session-search.js"));
+  const fsp = await import("node:fs/promises");
+  const dir = path.join(os.tmpdir(), `pd-ss-${Date.now()}`);
+  await fsp.mkdir(dir, { recursive: true });
+  const line1 = JSON.stringify({ type: "user", message: { content: [{ type: "text", text: "please review the worktree merge flow carefully" }] } });
+  const line2 = JSON.stringify({ type: "assistant", message: { content: [{ type: "text", text: "The worktree merge flow looks correct." }] } });
+  const p1 = path.join(dir, "s1.jsonl");
+  await fsp.writeFile(p1, line1 + "\n" + line2 + "\n");
+  const p2 = path.join(dir, "s2.jsonl");
+  await fsp.writeFile(p2, JSON.stringify({ message: "nothing relevant here" }) + "\n");
+
+  const res = await searchSessions({
+    infos: [{ path: p1, firstMessage: "review session" }, { path: p2, firstMessage: "other" }],
+    readTail: async (p) => await fsp.readFile(p, "utf8"),
+    term: "worktree merge",
+  });
+  assert.equal(res.matches.length, 1);
+  assert.equal(res.scanned, 2);
+  assert.ok(res.matches[0].snippet.includes("worktree merge flow"), "snippet from parsed JSON text");
+  await fsp.rm(dir, { recursive: true, force: true });
+});
+test("sessions: caps + non-jsonl skip + unreadable tolerance", async () => {
+  const { searchSessions } = await import(path.join(root, "src/session-search.js"));
+  const fsp = await import("node:fs/promises");
+  const infos = [];
+  for (let i = 0; i < 5; i++) {
+    const p = path.join(os.tmpdir(), `pd-ss-cap-${Date.now()}-${i}.jsonl`);
+    await fsp.writeFile(p, JSON.stringify({ text: "match me " + i }) + "\n");
+    infos.push({ path: p, id: "s" + i });
+  }
+  infos.push({ path: "/nonexistent/missing.jsonl", id: "bad" });   // unreadable: tolerated
+  infos.push({ path: "/tmp/not-a-transcript.txt", id: "txt" });    // wrong extension: skipped
+  const res = await searchSessions({ infos, readTail: async (p) => await fsp.readFile(p, "utf8"),
+    term: "match me", maxMatches: 2, maxScan: 3 });
+  assert.equal(res.matches.length, 2, "capped at maxMatches");
+  assert.equal(res.scanned, 3, "capped at maxScan");
+  for (const f of infos.slice(0, 5)) await fsp.rm(f.path, { force: true });
+});
+test("sessions: short terms return nothing", async () => {
+  const { searchSessions } = await import(path.join(root, "src/session-search.js"));
+  const res = await searchSessions({ infos: [], readTail: async () => "", term: "a" });
+  assert.deepEqual(res.matches, []);
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

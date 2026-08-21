@@ -191,67 +191,9 @@ app.whenReady().then(async () => {
 
     // Full-text search across saved session transcripts (capped scan)
     handle("sessions:search", async (query) => {
-      const term = String(query ?? "").trim().toLowerCase();
-      if (term.length < 2) return { matches: [] };
-      const infos = await host.listSessions(); // newest-first metadata
-      const matches = [];
-      let scanned = 0;
-      for (const info of infos) {
-        if (matches.length >= 12 || scanned >= 60) break;
-        try {
-          // Paths come from SessionManager.listAll() metadata (not user input),
-          // so they span all projects — confine() would wrongly skip other-cwd
-          // sessions. Sanity-check the extension instead.
-          if (!info.path.endsWith(".jsonl")) continue;
-          const abs = path.resolve(info.path);
-          const st = await fsp.stat(abs);
-          const len = Math.min(st.size, 400_000);
-          const buf = Buffer.alloc(len);
-          const fh = await fsp.open(abs, "r");
-          await fh.read(buf, 0, len, Math.max(0, st.size - len));
-          await fh.close();
-          const text = buf.toString("utf8").toLowerCase();
-          scanned++;
-          const idx = text.indexOf(term);
-          if (idx === -1) continue;
-          const raw = buf.toString("utf8");
-          const lower = raw.toLowerCase();
-          // Prefer a human-readable snippet: parse the matching JSONL line and
-          // pull its text fields; fall back to a raw slice.
-          let snippet = "";
-          const lines = raw.split("\n");
-          let acc = 0;
-          for (const line of lines) {
-            const lineStart = acc;
-            acc += line.length + 1;
-            if (lineStart <= idx && idx < lineStart + line.length) {
-              try {
-                const obj = JSON.parse(line);
-                const texts = [];
-                const walk = (v) => {
-                  if (typeof v === "string" && v.length > 20) texts.push(v);
-                  else if (Array.isArray(v)) v.forEach(walk);
-                  else if (v && typeof v === "object") Object.values(v).forEach(walk);
-                };
-                walk(obj);
-                const joined = texts.join(" ").toLowerCase();
-                const tidx = joined.indexOf(term);
-                if (tidx !== -1) {
-                  const hit = texts.join(" ").slice(Math.max(0, tidx - 60), tidx + 140);
-                  snippet = hit.replace(/\s+/g, " ");
-                }
-              } catch { /* not JSON on this line */ }
-              break;
-            }
-          }
-          if (!snippet) {
-            const ridx = lower.indexOf(term);
-            snippet = raw.slice(Math.max(0, ridx - 80), ridx + 120).replace(/\s+/g, " ");
-          }
-          matches.push({ path: info.path, title: info.firstMessage?.slice(0, 70) ?? info.id, snippet });
-        } catch { /* unreadable session: skip */ }
-      }
-      return { matches, scanned };
+      const infos = await host.listSessions();
+      const { searchSessionsOnDisk } = await import("./session-search.js");
+      return searchSessionsOnDisk({ infos, term: query, fsp, maxMatches: 12, maxScan: 60 });
     });
 
     handle("fs:list", async (dir) => {

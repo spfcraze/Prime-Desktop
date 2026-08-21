@@ -47,6 +47,7 @@
 - [x] 2026-08-21 README now embeds a real screenshot; version bumped to 0.3.0
 
 ## Code health (watcher turn)
+- [x] 2026-08-21 Transcript search extracted to src/session-search.js (injected I/O) with 3 unit tests: JSONL snippet extraction, match/scan caps, unreadable-file tolerance — 30 tests total
 - [x] 2026-08-21 Fixed silent bounds-restore failure (bare require in ESM module threw and was swallowed by the safety catch — restoration never ran). Verified with a distinctive 1200x800 test position.
 - [x] 2026-08-21 Window bounds persistence: size/position/maximized saved to userData on close+resize and restored on launch with display-intersection safety (falls back to defaults if the saved monitor is gone); zoom level persists via localStorage
 - [x] 2026-08-21 Live-view resource-leak fix: bridge exits when the app's frame goes stale >60s, server watchdog exits >120s — verified live (processes self-exit and port frees after app close)
