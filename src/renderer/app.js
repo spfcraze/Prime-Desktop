@@ -1369,6 +1369,16 @@ $("model-select").addEventListener("change", async (e) => {
   if (!res.ok) showNotice(res.error, true);
 });
 
+/* ---------- global error safety net ---------- */
+window.addEventListener("error", (e) => {
+  console.error("[prime-desktop]", e.error ?? e.message);
+  showNotice(`Renderer error: ${String(e.message ?? "unknown").slice(0, 160)}`, true);
+});
+window.addEventListener("unhandledrejection", (e) => {
+  console.error("[prime-desktop] unhandled rejection:", e.reason);
+  showNotice(`Unexpected failure: ${String(e.reason?.message ?? e.reason ?? "unknown").slice(0, 160)}`, true);
+});
+
 /* ---------- boot ---------- */
 api.onEvent((payload) => {
   if (!payload) return;

@@ -10,6 +10,8 @@
 - (none)
 
 ## Code health (watcher turn)
+- [x] 2026-08-21 Security: upgraded Electron 37 → 43.4.1 (fixes 2 high advisories); node-pty rebuilt; full regression + packaged verification
+- [x] 2026-08-21 Renderer global error safety net (window.onerror + unhandledrejection → visible error notice)
 - [x] 2026-08-21 Extracted debug hooks → src/debug-hooks.js, path confinement → src/path-util.js (main.js slimmed)
 - [x] 2026-08-21 Added tests/run-tests.mjs (14 unit tests: syntax, safe() serialization, confine() path security) — `npm test`
 - [x] 2026-08-21 Backlog ledger audit: ticked stale items 8/9/11 (implemented earlier)
