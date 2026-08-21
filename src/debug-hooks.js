@@ -391,6 +391,27 @@ export async function runDebugHooks(win) {
         `);
         console.log("[prime-desktop] actp dump:", JSON.stringify(actPDump));
 
+        // Verify worktree browse button in DM hint.
+        const wbDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            await api.invoke("profiles:save", { id: "wt-browse-2", name: "WtBrowse2", emoji: "🌿", persona: "test", worktree: true });
+            await refreshProfiles();
+            const p = state.profiles.find((x) => x.name === "WtBrowse2");
+            await openBotDm(p);
+            const btn = [...document.querySelectorAll("#transcript .retry-btn")].find((x) => x.textContent.includes("browse"));
+            if (!btn) return { hasBtn: false };
+            btn.click();
+            await new Promise((r) => setTimeout(r, 800));
+            const previewTitle = document.getElementById("preview-title").textContent;
+            await api.invoke("profile:worktree:remove", p.id);
+            await api.invoke("profiles:delete", p.id);
+            await refreshProfiles();
+            setView("main");
+            return { hasBtn: true, previewTitle };
+          })()
+        `);
+        console.log("[prime-desktop] wb dump:", JSON.stringify(wbDump));
+
         // Verify concurrent-round guard.
         const cgDump = await win.webContents.executeJavaScript(`
           (async () => {

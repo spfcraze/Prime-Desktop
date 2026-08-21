@@ -350,6 +350,7 @@ function addSystemNote(text, isError = false) {
   }
   tInner.appendChild(n);
   scrollBottom(false);
+  return n;
 }
 
 /* ---------- full render (session load / open) ---------- */

@@ -603,7 +603,19 @@ async function openBotDm(p) {
     const state2 = !exists
       ? "will be created on first message"
       : (changes.length ? `unmerged changes: ${changes.join(", ")}` : "clean");
-    addSystemNote(`🌿 @${p.name} works in its own git worktree — ${state2}`);
+    const note = addSystemNote(`🌿 @${p.name} works in its own git worktree — ${state2}`);
+    const browse = document.createElement("button");
+    browse.className = "retry-btn";
+    browse.style.marginLeft = "8px";
+    browse.style.color = "#cfc8ff";
+    browse.style.borderColor = "var(--accent)";
+    browse.textContent = "browse worktree";
+    browse.addEventListener("click", () => {
+      toggleDock(true);
+      document.querySelector('.dock-tab[data-tab="files"]').click();
+      loadTreeDir(".pd-worktrees/" + p.id, $("file-tree"));
+    });
+    note.appendChild(browse);
   }
   updateWindowTitle();
   scrollBottom(true);
