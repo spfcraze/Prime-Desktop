@@ -63,6 +63,19 @@ config, auth, models, and session history are used as-is.
 - **Windows only:** `bash.exe` on PATH (Cygwin/MSYS2/WSL) — required by prime-agent's shell tools,
   see prime-agent's `docs/windows.md`
 
+## Headless live view
+
+On machines without a working display (VMs, containers, broken compositors),
+watch the app live in your browser:
+
+```bash
+scripts/live-view.sh [port]   # default 8090
+```
+
+Then open the printed URL (e.g. `http://<host-ip>:8090`) from any device.
+The app self-captures its framebuffer ~1x/sec and streams it as MJPEG —
+no GPU, VNC, or compositor required.
+
 ## Packaging
 
 ```bash

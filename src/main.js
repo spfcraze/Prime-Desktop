@@ -28,6 +28,8 @@ function createWindow() {
   win = new BrowserWindow({
     width: 1440,
     height: 900,
+    x: 60,
+    y: 40,
     minWidth: 900,
     minHeight: 600,
     icon: path.join(__dirname, "..", "build", "icon.png"),
@@ -225,6 +227,23 @@ app.whenReady().then(async () => {
 
   // Debug/verification hooks (no-op unless PRIME_DESKTOP_SHOT is set).
   runDebugHooks(win).catch((err) => console.error("[prime-desktop] debug hooks failed:", err));
+
+  // Live framebuffer capture for browser-based viewing on headless machines:
+  // PRIME_DESKTOP_LIVE_CAPTURE=<path> writes a PNG of the window ~1x/sec.
+  if (process.env.PRIME_DESKTOP_LIVE_CAPTURE) {
+    const livePath = process.env.PRIME_DESKTOP_LIVE_CAPTURE;
+    const tick = async () => {
+      try {
+        if (win && !win.isDestroyed()) {
+          const img = await win.capturePage();
+          const { writeFile } = await import("node:fs/promises");
+          await writeFile(livePath, img.toPNG());
+        }
+      } catch { /* window mid-destroy */ }
+    };
+    setInterval(tick, 1000);
+    tick();
+  }
 
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
