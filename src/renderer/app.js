@@ -801,4 +801,8 @@ async function boot() {
 }
 
 
-window.addEventListener("DOMContentLoaded", () => { boot(); });
+window.addEventListener("DOMContentLoaded", () => {
+  boot();
+  // keep the sidebar fresh: sessions created via the CLI appear automatically
+  setInterval(() => { if (!document.hidden) refreshSessions().catch(() => {}); }, 30000);
+});
