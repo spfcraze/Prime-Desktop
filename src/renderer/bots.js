@@ -86,6 +86,10 @@ async function sendPrompt() {
   const images = attachmentsToImageContent();
   state.attachments = [];
   renderAttachments();
+  if (state.view === "bot") {
+    await sendDmPrompt(text, images);
+    return;
+  }
   let mentions = parseMentions(text);
   if (state.view === "group") {
     if ((state.roundActive || state.parallelPending.size > 0) && mentions.length > 0) {
@@ -162,6 +166,7 @@ function renderProfileList() {
       <span class="pf-name">${esc((p.emoji ?? "") + " " + p.name)}${p.worktree ? ' <span title="Works in its own git worktree">🌿</span>' : ""}</span>
       <span class="pf-model">${esc(p.modelLabel ?? "")}</span>
       <span class="pf-actions">
+        <button data-act="dm" title="Open a private 1:1 chat with this bot">💬</button>
         ${p.worktree ? '<button data-act="merge" title="Merge worktree changes into the main working tree">⇩</button>' : ""}
         <button data-act="mute" title="${p.muted ? "Unmute bot (include in @all / parallel)" : "Mute bot (excluded from @all / parallel)"}">${p.muted ? "🔇" : "🔊"}</button>
         <button data-act="edit" title="Edit">✎</button>
@@ -174,6 +179,7 @@ function renderProfileList() {
       if (act === "del") { deleteProfile(p); return; }
       if (act === "merge") { mergeWorktree(p); return; }
       if (act === "mute") { toggleMute(p); return; }
+      if (act === "dm") { openBotDm(p); return; }
       mentionProfile(p);
     });
     list.appendChild(b);
@@ -402,6 +408,88 @@ function saveGroupLog() {
 
 function profileById(id) { return state.profiles.find((p) => p.id === id); }
 
+/* ---------- direct 1:1 bot chats ---------- */
+const dmLogs = new Map();   // pid -> [{role:'user'|'profile', text, images, ts}]
+const dmCtxIdx = new Map(); // pid -> index into dm log already sent
+let dmActivePid = null;     // bot currently processing a DM prompt
+
+function dmKey(pid) { return `pd_dm_${pid}`; }
+function loadDm(pid) {
+  if (!dmLogs.has(pid)) {
+    try { dmLogs.set(pid, JSON.parse(localStorage.getItem(dmKey(pid)) ?? "[]")); }
+    catch { dmLogs.set(pid, []); }
+  }
+  return dmLogs.get(pid);
+}
+function saveDm(pid) {
+  try {
+    const log = dmLogs.get(pid) ?? [];
+    localStorage.setItem(dmKey(pid), JSON.stringify(log.slice(-400)));
+  } catch {}
+}
+
+function openBotDm(p) {
+  if ((state.roundActive || state.parallelPending.size > 0 || dmActivePid)
+      && !confirm("Bots are still working. Open the DM anyway? (running replies will land in their original chat)")) return;
+  loadDm(p.id);
+  state.view = "bot";
+  state.activeBotId = p.id;
+  $("group-toggle").classList.remove("active");
+  $("fanout-toggle").classList.add("hidden");
+  $("synth-toggle").classList.add("hidden");
+  $("new-chat").textContent = `Clear DM with ${p.name}`;
+  tInner.innerHTML = "";
+  state.liveAssistant = null;
+  state.liveTools.clear();
+  state.liveProfiles.clear();
+  for (const m of loadDm(p.id)) renderDmMessage(p, m);
+  input.placeholder = `Private chat with ${(p.emoji ?? "")} ${p.name} — Enter to send`;
+  updateWindowTitle();
+  scrollBottom(true);
+  input.focus();
+}
+
+function renderDmMessage(p, m) {
+  if (m.role === "user") addUserBubble(m.text, m.images);
+  else {
+    const live = ensureProfileAssistant(p);
+    live.textEl.innerHTML = md(m.text);
+    decorateCodeBlocks(live.bubble);
+    state.liveProfiles.delete(p.id);
+  }
+}
+
+function dmContextFor(pid) {
+  const log = loadDm(pid);
+  const start = dmCtxIdx.get(pid) ?? Math.max(0, log.length - 20);
+  const msgs = log.slice(start);
+  dmCtxIdx.set(pid, log.length);
+  if (!msgs.length) return "";
+  let body = msgs.map((m) => m.role === "user" ? `[user]: ${m.text}` : `[you]: ${m.text}`).join("\n");
+  if (body.length > 8000) body = "…[older context truncated]\n" + body.slice(-8000);
+  return "Earlier private conversation for continuity:\n" + body;
+}
+
+async function sendDmPrompt(text, images) {
+  const p = profileById(state.activeBotId);
+  if (!p) { showNotice("This bot no longer exists.", true); return; }
+  const log = loadDm(p.id);
+  log.push({ role: "user", text, images, ts: Date.now() });
+  saveDm(p.id);
+  addUserBubble(text, images);
+  dmActivePid = p.id;
+  setStreaming(true);
+  const ctx = dmContextFor(p.id);
+  const prompt = (ctx ? ctx + "\n\n" : "") +
+    "Continue this private 1:1 conversation. You have full tools and share the working directory.";
+  const res = await api.invoke("profile:prompt", p.id, prompt, images);
+  if (!res.ok) {
+    showNotice(`@${p.name}: ${res.error}`, true);
+    dmActivePid = null;
+    setStreaming(false);
+  }
+}
+
 function invalidateBotContext(pid) {
   lastContextIdx[pid] = Math.max(0, groupLog.length - 12);
 }
@@ -484,8 +572,14 @@ function finalizeProfileMessage(pid, message) {
   addCopyMessageButton(live.bubble, () => live.textEl.innerText);
   speakText(text);
   if (p && text) {
-    groupLog.push({ role: "profile", profileId: pid, name: p.name, text, ts: Date.now() });
-    saveGroupLog();
+    if (dmActivePid === pid) {
+      const log = loadDm(pid);
+      log.push({ role: "profile", text, ts: Date.now() });
+      saveDm(pid);
+    } else {
+      groupLog.push({ role: "profile", profileId: pid, name: p.name, text, ts: Date.now() });
+      saveGroupLog();
+    }
   }
   live.el.dataset.searchText = `${p?.name ?? ""} ${text}`;
   scrollBottom(false);
@@ -536,11 +630,14 @@ function handleProfileEvent(pid, event) {
           state.roundActive = false;
           setStreaming(false);
         }
-      } else if (state.activeProfileId === pid) {
+      } else if (state.activeProfileId === pid || dmActivePid === pid) {
         if (!document.hasFocus() && p2) notifyDone(`@${p2.name} finished`, `${p2.name} completed its reply.`);
+        const wasDm = dmActivePid === pid;
         state.roundActive = false;
         state.activeProfileId = null;
-        runRound(); // next mentioned bot, or finishes the round
+        dmActivePid = wasDm ? null : dmActivePid;
+        setStreaming(false);
+        if (!wasDm) runRound(); // next mentioned bot, or finishes the round
       }
       break;
     }
@@ -549,7 +646,10 @@ function handleProfileEvent(pid, event) {
       if (state.parallelPending.has(pid)) {
         state.parallelPending.delete(pid);
         if (state.parallelPending.size === 0 && state.roundQueue.length === 0) { state.roundActive = false; setStreaming(false); }
-      } else if (state.activeProfileId === pid) { state.roundActive = false; state.activeProfileId = null; runRound(); }
+      } else if (state.activeProfileId === pid || dmActivePid === pid) {
+        state.roundActive = false; state.activeProfileId = null; dmActivePid = null;
+        runRound();
+      }
       break;
     }
   }
@@ -607,6 +707,17 @@ function renderGroupLog() {
 }
 
 $("new-chat").addEventListener("click", async () => {
+  if (state.view === "bot") {
+    const p = profileById(state.activeBotId);
+    const log = p ? loadDm(p.id) : [];
+    if (log.length && !confirm(`Clear the DM with ${p.name}?`)) return;
+    dmLogs.set(p.id, []);
+    dmCtxIdx.set(p.id, 0);
+    saveDm(p.id);
+    tInner.innerHTML = "";
+    state.liveProfiles.clear();
+    return;
+  }
   if (state.view !== "group" && !state.streaming
       && (state.mainMessages ?? []).length === 0) {
     showNotice("Already on a new chat.");
