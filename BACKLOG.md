@@ -47,6 +47,7 @@
 - [x] 2026-08-21 README now embeds a real screenshot; version bumped to 0.3.0
 
 ## Code health (watcher turn)
+- [x] 2026-08-21 Window bounds persistence: size/position/maximized saved to userData on close+resize and restored on launch with display-intersection safety (falls back to defaults if the saved monitor is gone); zoom level persists via localStorage
 - [x] 2026-08-21 Live-view resource-leak fix: bridge exits when the app's frame goes stale >60s, server watchdog exits >120s — verified live (processes self-exit and port frees after app close)
 - [x] 2026-08-21 Completion chime (WebAudio, paired with the notification toggle); stale review screenshots removed from the repo
 - [x] 2026-08-21 Error collector capped at 50 entries; Ctrl+Shift+R reloads the interface as a recovery path (group log persists in localStorage); cheat-sheet updated

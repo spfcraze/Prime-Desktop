@@ -25,12 +25,40 @@ let win = null;
 let host = null;
 let profileManager = null;
 
+function loadWindowBounds() {
+  try {
+    const { screen } = require("electron");
+    const file = path.join(app.getPath("userData"), "window-bounds.json");
+    const b = JSON.parse(nodeRequire("node:fs").readFileSync(file, "utf8"));
+    // safety: only restore if the saved bounds intersect a currently attached display
+    const visible = screen.getAllDisplays().some((d) => {
+      const { x, y, width, height } = d.workArea;
+      return b.x < x + width && b.x + b.width > x && b.y < y + height && b.y + b.height > y;
+    });
+    return visible ? b : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveWindowBounds() {
+  if (!win || win.isDestroyed()) return;
+  try {
+    const b = { ...win.getBounds(), maximized: win.isMaximized() };
+    nodeRequire("node:fs").writeFileSync(
+      path.join(app.getPath("userData"), "window-bounds.json"),
+      JSON.stringify(b, null, 2)
+    );
+  } catch { /* best effort */ }
+}
+
 function createWindow() {
+  const saved = loadWindowBounds();
   win = new BrowserWindow({
-    width: 1440,
-    height: 900,
-    x: 60,
-    y: 40,
+    width: saved?.width ?? 1440,
+    height: saved?.height ?? 900,
+    x: saved?.x ?? 60,
+    y: saved?.y ?? 40,
     minWidth: 900,
     minHeight: 600,
     icon: path.join(__dirname, "..", "build", "icon.png"),
@@ -52,6 +80,15 @@ function createWindow() {
     return { action: "deny" };
   });
   win.on("closed", () => { win = null; });
+  win.on("resized", saveWindowBounds);
+  win.on("moved", saveWindowBounds);
+  win.on("maximize", saveWindowBounds);
+  win.on("unmaximize", saveWindowBounds);
+  if (saved?.maximized) {
+    win.maximize();
+  }
+  saveWindowBounds();
+  win.on("close", saveWindowBounds);
 }
 
 function send(channel, payload) {

@@ -411,6 +411,31 @@ function toggleCheatSheet(show) {
 }
 
 
+let lastZoomSave = 0;
+function persistZoomSoon() {
+  const now = Date.now();
+  if (now - lastZoomSave < 400) return;
+  lastZoomSave = now;
+  setTimeout(() => {
+    try { localStorage.setItem("pd_zoom", String(api.setZoom(0) === null ? "" : api.getZoom?.() ?? "")); } catch {}
+  }, 500);
+}
+if (!api.getZoom) { /* older preload: skip persistence */ }
+
+/* zoom persistence */
+function saveZoomSoon() {
+  clearTimeout(saveZoomSoon._t);
+  saveZoomSoon._t = setTimeout(() => {
+    try { localStorage.setItem("pd_zoom", String(api.getZoomLevel() ?? 0)); } catch {}
+  }, 400);
+}
+function restoreZoom() {
+  try {
+    const z = parseFloat(localStorage.getItem("pd_zoom") ?? "0");
+    if (z && Number.isFinite(z)) api.setZoom(z - (api.getZoomLevel() ?? 0));
+  } catch {}
+}
+
 /* ================= keyboard shortcuts ================= */
 window.addEventListener("keydown", (e) => {
   const mod = e.ctrlKey || e.metaKey;
@@ -432,9 +457,9 @@ window.addEventListener("keydown", (e) => {
   const k = e.key.toLowerCase();
   if (k === "s") { e.preventDefault(); exportChat(); }
   else if (k === "r" && e.shiftKey) { e.preventDefault(); location.reload(); }
-  else if (k === "=" || k === "+") { e.preventDefault(); api.setZoom(0.5); }
-  else if (k === "-") { e.preventDefault(); api.setZoom(-0.5); }
-  else if (k === "0") { e.preventDefault(); api.setZoom(0); }
+  else if (k === "=" || k === "+") { e.preventDefault(); api.setZoom(0.5); saveZoomSoon(); }
+  else if (k === "-") { e.preventDefault(); api.setZoom(-0.5); saveZoomSoon(); }
+  else if (k === "0") { e.preventDefault(); api.setZoom(0); saveZoomSoon(); }
   else if (k === "k") { e.preventDefault(); openPalette(); }
   else if (k === "f" && !$("search-bar").classList.contains("hidden")) { e.preventDefault(); $("search-input").focus(); }
   else if (k === "f") { e.preventDefault(); toggleSearch(true); }
