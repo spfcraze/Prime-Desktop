@@ -127,7 +127,11 @@ app.whenReady().then(async () => {
       for (const info of infos) {
         if (matches.length >= 12 || scanned >= 60) break;
         try {
-          const abs = confine(info.cwd || DEFAULT_CWD, info.path);
+          // Paths come from SessionManager.listAll() metadata (not user input),
+          // so they span all projects — confine() would wrongly skip other-cwd
+          // sessions. Sanity-check the extension instead.
+          if (!info.path.endsWith(".jsonl")) continue;
+          const abs = path.resolve(info.path);
           const st = await fsp.stat(abs);
           const len = Math.min(st.size, 400_000);
           const buf = Buffer.alloc(len);

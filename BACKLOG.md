@@ -20,6 +20,7 @@
 - [x] 2026-08-21 README feature list completed (welcome, handoff, synthesis, mute, zoom, export shortcut); stale 0.1.0 artifacts removed
 
 ## Bug fixes (watcher turn)
+- [x] 2026-08-21 Transcript search skipped sessions from other working directories (over-zealous path confinement on trusted listAll metadata) — now scans all sessions with a .jsonl sanity check; verified 12 matches for a common term
 - [x] 2026-08-21 Per-bot usage tooltip never populated: usage was tracked under bot NAME but badges read by ID, and titles were set only at creation. Fixed with id-keyed tracking + live badge title refresh (verified in-app).
 - [x] 2026-08-21 Esc while typing in the composer no longer aborts a running agent (stops only when the composer is not focused); cheat-sheet text updated
 - [x] 2026-08-21 Concurrent group rounds: sending while bots are still working overwrote the round queue mid-flight — now refused with a notice and the composer text restored (verified)

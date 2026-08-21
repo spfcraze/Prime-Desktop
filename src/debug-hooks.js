@@ -187,6 +187,20 @@ export async function runDebugHooks(win) {
         `);
         console.log("[prime-desktop] sf dump:", JSON.stringify(sfDump));
 
+        // Verify transcript search scans across all cwds.
+        const findDump2 = await win.webContents.executeJavaScript(`
+          (async () => {
+            openPalette();
+            document.getElementById("palette-input").value = "find: the";
+            document.getElementById("palette-input").dispatchEvent(new Event("input"));
+            await new Promise((r) => setTimeout(r, 2500));
+            const items = [...document.querySelectorAll("#palette-list .palette-item")].length;
+            closePalette();
+            return { items };
+          })()
+        `);
+        console.log("[prime-desktop] find2 dump:", JSON.stringify(findDump2));
+
         // Verify palette transcript search (find: prefix).
         const findDump = await win.webContents.executeJavaScript(`
           (async () => {
