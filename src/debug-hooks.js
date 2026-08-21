@@ -254,7 +254,7 @@ export async function runDebugHooks(win) {
         const gfDump = await win.webContents.executeJavaScript(`
           (async () => {
             openPalette();
-            document.getElementById("palette-input").value = "find: hello";
+            document.getElementById("palette-input").value = "find: plan.md";
             document.getElementById("palette-input").dispatchEvent(new Event("input"));
             await new Promise((r) => setTimeout(r, 2000));
             const items = [...document.querySelectorAll("#palette-list .palette-item")].map((x) => x.textContent.slice(0, 50));

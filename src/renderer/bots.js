@@ -569,6 +569,19 @@ function renderDmMessage(p, m) {
   }
 }
 
+// Scroll to and flash the DM message containing `term` (search jump).
+function scrollToDmMatch(p, term) {
+  const needle = (term ?? "").toLowerCase();
+  if (!needle) return;
+  const target = [...tInner.querySelectorAll(".msg")].find((el) =>
+    (el.dataset.searchText ?? el.innerText).toLowerCase().includes(needle.slice(0, 30)));
+  if (!target) return;
+  target.scrollIntoView({ block: "center" });
+  target.style.transition = "background 0.4s";
+  target.style.background = "rgba(124,108,240,0.18)";
+  setTimeout(() => { target.style.background = ""; }, 1200);
+}
+
 function dmContextFor(pid) {
   const log = loadDm(pid);
   const start = dmCtxIdx.get(pid) ?? Math.max(0, log.length - 20);

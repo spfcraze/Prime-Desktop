@@ -254,7 +254,10 @@ $("palette-input").addEventListener("input", (e) => {
             if (!hay.includes(needle)) continue;
             const idx2 = hay.indexOf(needle);
             const snippet = `${m.role === "user" ? "you" : p?.name ?? "bot"}: ${m.text.slice(Math.max(0, idx2 - 40), idx2 + 100)}`;
-            addResult("💬", `DM with ${p?.name ?? pid}`, snippet, async () => { openBotDm(p); });
+            addResult("💬", `DM with ${p?.name ?? pid}`, snippet, async () => {
+              await openBotDm(p);
+              scrollToDmMatch(p, term);
+            });
             break; // first match per DM
           }
         }
