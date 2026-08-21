@@ -215,6 +215,16 @@ $("palette-input").addEventListener("input", (e) => {
         const snippet = `${m.name ?? "user"}: ${m.text.slice(Math.max(0, idx2 - 40), idx2 + 100)}`;
         addResult("💬", `group chat — ${m.name ?? "user"}`, snippet, async () => {
           if (state.view !== "group") setView("group");
+          await new Promise((r) => setTimeout(r, 250));
+          const needle = (m.text ?? "").slice(0, 60);
+          const target = [...tInner.querySelectorAll(".msg")].find((el) =>
+            (el.dataset.searchText ?? el.innerText).includes(needle.slice(0, 30)));
+          if (target) {
+            target.scrollIntoView({ block: "center" });
+            target.style.transition = "background 0.4s";
+            target.style.background = "rgba(124,108,240,0.18)";
+            setTimeout(() => { target.style.background = ""; }, 1200);
+          }
         });
         if (paletteFiltered.length >= 6) break;
       }

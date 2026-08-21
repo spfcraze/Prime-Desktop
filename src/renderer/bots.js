@@ -446,6 +446,8 @@ function ensureProfileAssistant(p) {
   if (live && live.el.isConnected) return live;
   const wrap = document.createElement("div");
   wrap.className = "msg msg-assistant msg-profile";
+  wrap.dataset.searchText = "";
+  wrap.dataset.sender = p.name;
   const badge = document.createElement("div");
   badge.className = "pf-badge";
   badge.innerHTML = `<span class="pf-dot" style="background:${p.color}"></span>${esc((p.emoji ?? "") + " " + p.name)}`;
@@ -485,6 +487,7 @@ function finalizeProfileMessage(pid, message) {
     groupLog.push({ role: "profile", profileId: pid, name: p.name, text, ts: Date.now() });
     saveGroupLog();
   }
+  live.el.dataset.searchText = `${p?.name ?? ""} ${text}`;
   scrollBottom(false);
 }
 
