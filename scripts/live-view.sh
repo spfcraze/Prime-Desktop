@@ -23,12 +23,20 @@ echo "app started"
 
 # 2. PNG->JPG bridge
 cat > /tmp/pd-frame-bridge.py <<'PY'
-import time, subprocess
+import time, subprocess, os
+FRAME_PNG = "/tmp/prime-desktop-live.png"
 while True:
     try:
+        # self-cleanup: if the app stopped updating its frame, exit
+        age = time.time() - os.path.getmtime(FRAME_PNG)
+        if age > 60:
+            print("bridge: frame stale, exiting", flush=True)
+            break
         subprocess.run(["python3", "-c",
             "from PIL import Image; Image.open('/tmp/prime-desktop-live.png').convert('RGB')"
             ".save('/tmp/prime-desktop-live.jpg', quality=80)"], timeout=5)
+    except FileNotFoundError:
+        break
     except Exception:
         pass
     time.sleep(0.8)
@@ -78,6 +86,19 @@ class H(http.server.BaseHTTPRequestHandler):
         else:
             self.send_response(404); self.end_headers()
     def log_message(self, *a): pass
+def watchdog():
+    # self-cleanup: exit when the frame stops updating (app closed)
+    import time as _t
+    while True:
+        _t.sleep(30)
+        try:
+            age = _t.time() - os.path.getmtime(FRAME)
+            if age > 120:
+                print("server: frame stale, exiting", flush=True)
+                os._exit(0)
+        except Exception:
+            pass
+threading.Thread(target=watchdog, daemon=True).start()
 socketserver.ThreadingTCPServer.allow_reuse_address = True
 with socketserver.ThreadingTCPServer(("0.0.0.0", PORT), H) as s:
     print(f"live view: http://0.0.0.0:{PORT}  (input bridge: $INPUT_PORT)", flush=True)
