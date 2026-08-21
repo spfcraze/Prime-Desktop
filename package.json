@@ -7,7 +7,8 @@
   "scripts": {
     "start": "electron .",
     "dist:linux": "electron-builder --linux AppImage deb",
-    "dist:win": "electron-builder --win nsis"
+    "dist:win": "electron-builder --win nsis",
+    "test": "node tests/run-tests.mjs"
   },
   "dependencies": {
     "@electron/rebuild": "^4.2.0",

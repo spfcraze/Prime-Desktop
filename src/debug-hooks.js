@@ -1,0 +1,334 @@
+// Debug/verification hooks, active only when PRIME_DESKTOP_SHOT is set.
+// Captures a screenshot + DOM dumps + exercises the UI, then quits.
+import { writeFile } from "node:fs/promises";
+import { app } from "electron";
+
+export async function runDebugHooks(win) {
+  const shotPath = process.env.PRIME_DESKTOP_SHOT;
+  if (!shotPath) return;
+  if (process.env.PRIME_DESKTOP_SHOT) {
+    const shotPath = process.env.PRIME_DESKTOP_SHOT;
+    setTimeout(async () => {
+      try {
+        const image = await win.webContents.capturePage();
+        const { writeFile } = await import("node:fs/promises");
+        await writeFile(shotPath, image.toPNG());
+        console.log("[prime-desktop] screenshot saved:", shotPath);
+        const dump = await win.webContents.executeJavaScript(`({
+          cwd: document.getElementById("cwd-label").textContent,
+          models: document.getElementById("model-select").options.length,
+          sessions: document.getElementById("session-list").children.length,
+          profiles: document.getElementById("profile-list").children.length,
+          status: document.getElementById("conn-status").className,
+          transcript: document.getElementById("transcript").innerText.slice(0, 600),
+          groupLogLen: (localStorage.getItem("pd_group_log_v1") ?? "").length,
+        })`);
+        const groupDump = await win.webContents.executeJavaScript(`
+          document.getElementById("group-toggle").click();
+          new Promise((r) => setTimeout(() => r({
+            viewActive: document.getElementById("group-toggle").className,
+            transcript: document.getElementById("transcript").innerText.slice(0, 700),
+          }), 300));
+        `);
+        console.log("[prime-desktop] group view dump:", JSON.stringify(groupDump, null, 1));
+        console.log("[prime-desktop] dom dump:", JSON.stringify(dump, null, 1));
+        // exercise the bot editor modal and the mention menu for visual verification
+        await win.webContents.executeJavaScript(`
+          document.getElementById("add-profile").click();
+          document.getElementById("pf-name").value = "Architect";
+          document.getElementById("pf-persona").value = "You plan systems.";
+          "modal-opened"
+        `);
+        await new Promise((r) => setTimeout(r, 400));
+        const shot2 = shotPath.replace(/\.png$/, ".modal.png");
+        await writeFile(shot2, (await win.webContents.capturePage()).toPNG());
+        console.log("[prime-desktop] modal screenshot saved:", shot2);
+        await win.webContents.executeJavaScript(`
+          document.getElementById("pf-cancel").click();
+          "done"
+        `);
+
+        if (process.env.PRIME_DESKTOP_SET_LOG !== undefined) {
+          await win.webContents.executeJavaScript(
+            `localStorage.setItem("pd_group_log_v1", ${JSON.stringify(process.env.PRIME_DESKTOP_SET_LOG)}); "log-set"`
+          );
+          console.log("[prime-desktop] group log overwritten");
+        }
+
+        // Verify diff rendering in a tool card.
+        const diffDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            try {
+            const card = { bodyEl: document.createElement("div"), toolName: "edit" };
+            renderToolResult(card, "--- a/f.js\\n+++ b/f.js\\n@@ -1,2 +1,2 @@\\n-old line\\n+new line\\n context", false);
+            return {
+              adds: card.bodyEl.querySelectorAll(".diff-add").length,
+              dels: card.bodyEl.querySelectorAll(".diff-del").length,
+              hunks: card.bodyEl.querySelectorAll(".diff-hunk").length,
+            };
+            } catch (e) { return { err: String(e && e.message || e) }; }
+          })()
+        `);
+        console.log("[prime-desktop] diff dump:", JSON.stringify(diffDump));
+
+        // Verify welcome overlay, pinning, export shortcut.
+        const v6Dump = await win.webContents.executeJavaScript(`
+          (async () => {
+            localStorage.removeItem("pd_welcomed");
+            state.sessions = state.sessions.slice(0, 1); // simulate fresh install
+            maybeShowWelcome();
+            const welcomeShown = !!document.getElementById("welcome-bot");
+            document.getElementById("welcome-ok")?.click();
+            const welcomed = localStorage.getItem("pd_welcomed") === "1";
+            state.sessions = state.sessions; // restore not needed (refreshSessions reloads)
+            await refreshSessions();
+            const sessions = state.sessions;
+            if (sessions.length) togglePin(sessions[0].path);
+            await new Promise((r) => setTimeout(r, 400));
+            const firstIsPinned = document.querySelector("#session-list .session-item")?.classList.contains("pinned");
+            if (sessions.length) togglePin(sessions[0].path); // restore
+            return { welcomeShown, welcomed, firstIsPinned };
+          })()
+        `);
+        console.log("[prime-desktop] v6 dump:", JSON.stringify(v6Dump));
+
+        // Verify file-activity tracking.
+        const faDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            trackFileActivity("edit", { path: "src/renderer/app.js" });
+            trackFileActivity("bash", { command: "cat README.md" });
+            toggleDock(true);
+            document.querySelector('.dock-tab[data-tab="files"]').click();
+            await new Promise((r) => setTimeout(r, 700));
+            const headText = document.querySelector(".fa-head .side-label")?.textContent ?? "";
+            const rows = document.querySelectorAll(".fa-list .tree-row").length;
+            return { headText, rows, total: state.fileActivity.size };
+          })()
+        `);
+        console.log("[prime-desktop] fa dump:", JSON.stringify(faDump));
+
+        // Verify real terminal (xterm + node-pty).
+        const termDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            toggleDock(true);
+            document.querySelector('.dock-tab[data-tab="shell"]').click();
+            await new Promise((r) => setTimeout(r, 2500));
+            const ok = !!xterm;
+            if (ok) xterm.write("echo PTY_WORKS_12345\\r");
+            await new Promise((r) => setTimeout(r, 1500));
+            const text = document.getElementById("xterm-host").innerText;
+            return { xterm: ok, ptyEcho: text.includes("PTY_WORKS_12345"), rows: text.split("\\n").length };
+          })()
+        `);
+        console.log("[prime-desktop] term dump:", JSON.stringify(termDump));
+
+        // Verify zoom + title + export table.
+        const v4Dump = await win.webContents.executeJavaScript(`
+          (async () => {
+            const z0 = api.setZoom(0.5);
+            const zUp = api.setZoom(0);
+            api.setZoom(0);
+            state.usageBySpeaker.set("Architect", { input: 1200, output: 300, cost: 0.01, requests: 2 });
+            const md = transcriptToMarkdown();
+            const hasTable = md.includes("Token usage by participant") && md.includes("Architect");
+            return { zoomWorks: z0 !== null && zUp !== null, hasTable,
+                     title: document.title.includes("prime-agent") };
+          })()
+        `);
+        console.log("[prime-desktop] v4 dump:", JSON.stringify(v4Dump));
+
+        // Dump last group log entries.
+        const logDump = await win.webContents.executeJavaScript(
+          `JSON.parse(localStorage.getItem("pd_group_log_v1") ?? "[]").slice(-1).map((m) => ({ n: m.name ?? "user", t: (m.text ?? "").slice(0, 300) }))`
+        );
+        console.log("[prime-desktop] logtail:", JSON.stringify(logDump, null, 1));
+
+        // Verify mute toggle.
+        const muteDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            const before = activeProfiles().length;
+            const coder = state.profiles.find((p) => p.name === "Coder");
+            await toggleMute(coder);
+            await new Promise((r) => setTimeout(r, 500));
+            const after = activeProfiles().length;
+            const coder2 = state.profiles.find((p) => p.name === "Coder");
+            const muted = !!coder2?.muted;
+            await toggleMute(coder2); // restore
+            await new Promise((r) => setTimeout(r, 500));
+            return { before, after, muted };
+          })()
+        `);
+        console.log("[prime-desktop] mute dump:", JSON.stringify(muteDump));
+
+        // Verify @all parsing + recent files palette.
+        const q4Dump = await win.webContents.executeJavaScript(`
+          (async () => {
+            const all = parseMentions("hey @all make a plan");
+            const none = parseMentions("just the two of us @Architect");
+            openPreview("package.json");
+            await new Promise((r) => setTimeout(r, 500));
+            openPreview("README.md");
+            await new Promise((r) => setTimeout(r, 500));
+            openPalette();
+            const items = [...document.querySelectorAll("#palette-list .palette-item")].map((x) => x.textContent);
+            closePalette();
+            return { allCount: all.length, one: none.length === 1,
+                     recentInPalette: items.filter((t) => t.startsWith("Preview file:")).length };
+          })()
+        `);
+        console.log("[prime-desktop] q4 dump:", JSON.stringify(q4Dump));
+
+        // Verify context window info.
+        const ctxDump = await win.webContents.executeJavaScript(
+          `({ ctx: state.modelContext, usageText: document.getElementById("usage-stat").textContent })`
+        );
+        console.log("[prime-desktop] ctx dump:", JSON.stringify(ctxDump));
+
+        // Verify theme, handoff buttons, AAR action.
+        const v3Dump = await win.webContents.executeJavaScript(`
+          (async () => {
+            document.getElementById("theme-toggle").click();
+            const lightOn = document.body.classList.contains("light");
+            const bg = getComputedStyle(document.body).getPropertyValue("--bg").trim();
+            document.getElementById("theme-toggle").click();
+            const darkBg = getComputedStyle(document.body).getPropertyValue("--bg").trim();
+            setView("group");
+            await new Promise((r) => setTimeout(r, 300));
+            const handoffs = document.querySelectorAll(".handoff-btn").length;
+            setView("main");
+            openPalette();
+            const items = [...document.querySelectorAll("#palette-list .palette-item")].map((x) => x.textContent);
+            const hasAar = items.some((t) => t.includes("After-action review"));
+            closePalette();
+            return { lightOn, bgChanged: bg !== darkBg, handoffs, hasAar };
+          })()
+        `);
+        console.log("[prime-desktop] v3 dump:", JSON.stringify(v3Dump));
+
+        // Verify syntax highlighting.
+        const hljsDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            const F = String.fromCharCode(96).repeat(3);
+            const mdSrc = "Test:\\n\\n" + F + "js\\nconst x = 1; // hi\\n" + F;
+            const div = document.createElement("div");
+            div.innerHTML = md(mdSrc);
+            document.body.appendChild(div);
+            await new Promise((r) => setTimeout(r, 100));
+            const spans = div.querySelectorAll(".hljs-keyword,.hljs-comment,.hljs-title").length;
+            const wrapped = !!div.querySelector(".code-wrap pre code.hljs");
+            div.remove();
+            return { spans, wrapped, hljsLoaded: !!window.hljs };
+          })()
+        `);
+        console.log("[prime-desktop] hljs dump:", JSON.stringify(hljsDump));
+
+        // Exercise attachment UI plumbing.
+        const attachDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            addAttachment("red.png", "data:image/png;base64,iVBORw0KGgo=");
+            addAttachment("blue.png", "data:image/png;base64,iVBORw0KGgO=");
+            const chips = document.querySelectorAll(".attach-chip").length;
+            const imgs = attachmentsToImageContent();
+            state.attachments = [];
+            renderAttachments();
+            return { chips, parsed: imgs.length, first: imgs[0]?.mimeType };
+          })()
+        `);
+        console.log("[prime-desktop] attach dump:", JSON.stringify(attachDump));
+
+        // Exercise the shell panel + export plumbing.
+        const shellDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            toggleDock(true);
+            document.querySelector('.dock-tab[data-tab="shell"]').click();
+            document.getElementById("shell-input").value = "echo hello-from-shell && ls src";
+            runShellCommand();
+            await new Promise((r) => setTimeout(r, 3000));
+            const out = document.getElementById("shell-output").innerText;
+            return { ran: out.includes("hello-from-shell"), sawSrc: out.includes("agent-host.js"), exitShown: out.includes("[exit 0]") };
+          })()
+        `);
+        console.log("[prime-desktop] shell dump:", JSON.stringify(shellDump));
+
+        // Exercise the upgrade UI: dock, preview, palette, search.
+        const uiDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            document.getElementById("dock-toggle").click();
+            await new Promise((r) => setTimeout(r, 900));
+            const treeRows = document.querySelectorAll("#file-tree .tree-row").length;
+            const rows = [...document.querySelectorAll("#file-tree .tree-row")];
+            const readme = rows.find((r) => r.dataset.path === "README.md");
+            if (readme) readme.click();
+            await new Promise((r) => setTimeout(r, 700));
+            const preview = document.getElementById("preview-content").innerText.slice(0, 90);
+            openPalette();
+            await new Promise((r) => setTimeout(r, 200));
+            const paletteItems = document.querySelectorAll("#palette-list .palette-item").length;
+            document.getElementById("palette-input").value = "bot";
+            renderPalette("bot");
+            const botItems = document.querySelectorAll("#palette-list .palette-item").length;
+            closePalette();
+            document.getElementById("group-toggle").click(); // -> main view
+            document.getElementById("group-toggle").click(); // -> group view (has content)
+            await new Promise((r) => setTimeout(r, 300));
+            toggleSearch(true);
+            document.getElementById("search-input").value = "greeting";
+            runSearch("greeting");
+            await new Promise((r) => setTimeout(r, 500));
+            const matches = document.querySelectorAll("mark.find").length;
+            const countText = document.getElementById("search-count").textContent;
+            nextMatch(1);
+            const currentIdx = document.querySelector("mark.find.current")?.textContent ?? "";
+            toggleSearch(false);
+            return { treeRows, preview, paletteItems, botItems, matches, countText, currentIdx,
+                     usage: document.getElementById("usage-stat").textContent,
+                     fanoutVisible: !document.getElementById("fanout-toggle").classList.contains("hidden") };
+          })()
+        `);
+        console.log("[prime-desktop] ui upgrade dump:", JSON.stringify(uiDump, null, 1));
+
+        // Optional: exercise a real group-chat round (@bot mentions).
+        if (process.env.PRIME_DESKTOP_GROUP_TEST) {
+          const groupMsg = process.env.PRIME_DESKTOP_GROUP_MSG
+            ?? "@Architect @Coder Introduce yourself in one short sentence.";
+          const fanout = process.env.PRIME_DESKTOP_FANOUT === "parallel";
+          const synth = process.env.PRIME_DESKTOP_SYNTH === "1";
+          await win.webContents.executeJavaScript(`
+            setView("group");
+            ${fanout ? 'document.getElementById("fanout-toggle").click();' : ""}
+            ${synth ? 'document.getElementById("synth-toggle").click();' : ""}
+            document.getElementById("input").value = ${JSON.stringify(groupMsg)};
+            sendPrompt();
+            "group-started"
+          `);
+          const baseLen = await win.webContents.executeJavaScript(
+            `JSON.parse(localStorage.getItem("pd_group_log_v1") ?? "[]").length`
+          );
+          console.log("[prime-desktop] group baseline log length:", baseLen);
+          const deadline = Date.now() + 220000;
+          let logLen = baseLen;
+          while (Date.now() < deadline) {
+            await new Promise((r) => setTimeout(r, 3000));
+            logLen = await win.webContents.executeJavaScript(
+              `JSON.parse(localStorage.getItem("pd_group_log_v1") ?? "[]").length`
+            );
+            const need = baseLen + (process.env.PRIME_DESKTOP_SYNTH === "1" ? 4 : 3);
+            if (logLen >= need) break;
+          }
+          console.log("[prime-desktop] group log length after wait:", logLen);
+          const log = await win.webContents.executeJavaScript(
+            `localStorage.getItem("pd_group_log_v1")`
+          );
+          console.log("[prime-desktop] group log:", log);
+          const shot3 = shotPath.replace(/\.png$/, ".group.png");
+          await writeFile(shot3, (await win.webContents.capturePage()).toPNG());
+          console.log("[prime-desktop] group screenshot saved:", shot3);
+        }
+      } catch (err) {
+        console.error("[prime-desktop] screenshot failed:", err);
+      }
+      app.quit();
+    }, 6000);
+  }
+
+}

@@ -9,6 +9,11 @@
 ## In progress
 - (none)
 
+## Code health (watcher turn)
+- [x] 2026-08-21 Extracted debug hooks → src/debug-hooks.js, path confinement → src/path-util.js (main.js slimmed)
+- [x] 2026-08-21 Added tests/run-tests.mjs (14 unit tests: syntax, safe() serialization, confine() path security) — `npm test`
+- [x] 2026-08-21 Backlog ledger audit: ticked stale items 8/9/11 (implemented earlier)
+
 ## Done (latest batch)
 - [x] 2026-08-21 Welcome overlay on first run (feature tour + bot creation shortcut)
 - [x] 2026-08-21 Pinned sessions (📌 to top, persisted)
@@ -36,14 +41,14 @@
 5. [x] 2026-08-21 Edit-tool diff rendering (colored +/-/@ lines in tool cards, main + bots)
 6. [x] 2026-08-21 Session rename — SKIPPED permanently: SDK exposes sessionName getter only, no setter
 7. [x] 2026-08-21 Context-pressure warning — usage meter turns warn >70% / danger >90% of model contextWindow, with compact suggestion
-8. [ ] Bot "handoff" action: send a bot's last reply as the next bot's prompt in one click
-9. [ ] Keyboard shortcut cheat-sheet overlay (? key or Ctrl+/)
+8. [x] 2026-08-21 Bot handoff — ➦ button on bot replies, target picker (verified)
+9. [x] 2026-08-21 Cheat-sheet overlay (? key)
 10. [x] 2026-08-21 @all alias in mentions + recent-files quick switcher in palette
 +   [x] 2026-08-21 Per-bot mute (excluded from @all and parallel fan-out)
 +   [x] 2026-08-21 Self-healing retry button on error notes (arxiv-inspired)
 +   [x] 2026-08-21 Fan-out synthesis pass (✦ toggle): after parallel bots finish, a non-participant bot compares/merges results — verified live
 +   [x] 2026-08-21 Installers rebuilt after each batch (AppImage+deb)
-11. [ ] Recent-files quick switcher in palette (last 10 opened previews)
+11. [x] 2026-08-21 Recent-files quick switcher in palette (verified)
 12. [x] 2026-08-21 Light theme toggle (persisted)
 13. [x] SKIPPED — single-locale desktop tool; extraction is churn without user value. Revisit only if translations are requested.
 14. [x] 2026-08-21 Real embedded terminal — node-pty (electron-rebuild) + xterm.js in the Shell tab; line-based shell kept as fallback
