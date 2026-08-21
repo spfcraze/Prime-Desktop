@@ -20,6 +20,7 @@
 - [x] 2026-08-21 README feature list completed (welcome, handoff, synthesis, mute, zoom, export shortcut); stale 0.1.0 artifacts removed
 
 ## Bug fixes (watcher turn)
+- [x] 2026-08-21 Esc while typing in the composer no longer aborts a running agent (stops only when the composer is not focused); cheat-sheet text updated
 - [x] 2026-08-21 Concurrent group rounds: sending while bots are still working overwrote the round queue mid-flight — now refused with a notice and the composer text restored (verified)
 - [x] 2026-08-21 Group view with zero bots silently swallowed sent messages — now shows a guidance notice and keeps the composer text intact (verified)
 - [x] 2026-08-21 Deleting a worktree bot orphaned its worktree+branch on disk — delete flow now offers worktree/branch removal with explicit keep/delete choice

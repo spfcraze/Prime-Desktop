@@ -282,7 +282,7 @@ function toggleCheatSheet(show) {
         <tr><td>Ctrl+N</td><td>New chat</td></tr>
         <tr><td>Ctrl+G</td><td>Group chat view</td></tr>
         <tr><td>Ctrl+B</td><td>Workspace panel</td></tr>
-        <tr><td>Esc</td><td>Stop agent / close overlays</td></tr>
+        <tr><td>Esc</td><td>Close overlays (stops agent only outside the composer)</td></tr>
         <tr><td>@</td><td>Mention a bot (autocomplete)</td></tr>
       </table>
       <div class="modal-actions"><button class="btn ghost" id="cs-close">Close</button></div></div>`;
@@ -303,7 +303,7 @@ window.addEventListener("keydown", (e) => {
       if (!$("palette-backdrop").classList.contains("hidden")) { closePalette(); return; }
       if (!$("modal-backdrop").classList.contains("hidden")) { closeProfileModal(); return; }
       if (!$("search-bar").classList.contains("hidden")) { toggleSearch(false); return; }
-      if (state.streaming) $("stop-btn").click();
+      if (state.streaming && document.activeElement !== input) $("stop-btn").click();
     }
     if (e.key === "?" && !e.ctrlKey && !e.metaKey && document.activeElement !== input) {
       e.preventDefault();
