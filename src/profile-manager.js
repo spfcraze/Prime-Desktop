@@ -8,6 +8,8 @@ import { execFileSync } from "node:child_process";
 import { safe } from "./safe.js";
 import { tmpdir } from "node:os";
 
+const THINKING_LEVELS = new Set(["off", "minimal", "low", "medium", "high", "xhigh", "max"]);
+
 function git(args, cwd) {
   return execFileSync("git", args, { cwd, encoding: "utf8", timeout: 30000 });
 }
@@ -141,7 +143,8 @@ export class ProfileManager {
       emoji: String(cfg.emoji || "🤖").slice(0, 8),
       color: /^#[0-9a-fA-F]{6}$/.test(cfg.color ?? "") ? cfg.color : "#7c6cf0",
       provider: cfg.provider || null, modelId: cfg.modelId || null,
-      modelLabel: cfg.modelLabel || null, thinking: cfg.thinking || "medium",
+      modelLabel: cfg.modelLabel || null,
+      thinking: THINKING_LEVELS.has(cfg.thinking) ? cfg.thinking : "medium",
       persona: String(cfg.persona ?? ""),
       worktree: !!cfg.worktree,
       cwd: (typeof cfg.cwd === "string" && cfg.cwd.trim()) ? cfg.cwd.trim() : null,

@@ -314,5 +314,27 @@ test("sessions: short terms return nothing", async () => {
   assert.deepEqual(res.matches, []);
 });
 
+test("profiles: invalid thinking level falls back to medium", () => {
+  const pm4 = new ProfileManager({ sdk: {}, host: stubHost, send: () => {}, storePath: path.join(os.tmpdir(), `pd-think-${Date.now()}.json`) });
+  const cfg = pm4.save({ id: "think1", name: "Thinker", thinking: "extreme-ultra" });
+  assert.equal(cfg.thinking, "medium");
+  const cfg2 = pm4.save({ id: "think1", name: "Thinker", thinking: "XHIGH" });
+  assert.equal(cfg2.thinking, "medium", "case-sensitive whitelist keeps imports predictable");
+});
+
+test("bot templates: all presets well-formed", async () => {
+  const botsSrc = await fsp_read(path.join(root, "src/renderer/bots.js"), "utf8");
+  const start = botsSrc.indexOf("const BOT_TEMPLATES = {");
+  assert.ok(start !== -1, "BOT_TEMPLATES found");
+  const end = botsSrc.indexOf("};", start);
+  const objSrc = botsSrc.slice(start + "const BOT_TEMPLATES = ".length, end + 1);
+  const templates = new Function(`return ${objSrc}`)();
+  for (const [key, t] of Object.entries(templates)) {
+    assert.ok(t.emoji && t.name && t.thinking && (t.persona ?? "").length > 40,
+      `template ${key} incomplete`);
+  }
+  assert.ok(Object.keys(templates).length >= 7, "at least 7 templates");
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
