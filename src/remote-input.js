@@ -4,6 +4,10 @@
 import http from "node:http";
 
 export function startRemoteInput(win, port) {
+  // Shared secret required on every input request. Generated per-session by
+  // scripts/live-view.sh and embedded only into the served control page.
+  const token = process.env.PRIME_DESKTOP_INPUT_TOKEN ?? "";
+  const authorized = (req) => !token || req.headers["x-auth"] === token;
   const server = http.createServer((req, res) => {
     if (req.method !== "POST" || req.url !== "/input") {
       res.writeHead(404).end();
@@ -14,8 +18,14 @@ export function startRemoteInput(win, port) {
     req.on("end", () => {
       res.setHeader("Access-Control-Allow-Origin", "*");
       try {
+        if (!authorized(req)) {
+          res.writeHead(401, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ ok: false, error: "unauthorized" }));
+          return;
+        }
         const parsed = JSON.parse(body);
         if (parsed.eval !== undefined) {
+          // Double-gated: requires both the token above and explicit opt-in.
           if (process.env.PRIME_DESKTOP_ALLOW_EVAL !== "1") throw new Error("eval disabled");
           win.webContents.executeJavaScript(parsed.eval).then((result) => {
             res.writeHead(200, { "Content-Type": "application/json" });

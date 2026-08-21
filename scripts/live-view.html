@@ -12,11 +12,13 @@
 <div id="wrap"><img id="v" src="/stream"><div id="status"></div></div>
 <script>
 const v = document.getElementById("v");
+const TOKEN = "__INPUT_TOKEN__";
 const IN = "http://" + location.hostname + ":" + (Number(location.port) + 1);
 let queue = Promise.resolve();
 function post(ev) {
   queue = queue.then(() =>
-    fetch(IN + "/input", { method: "POST", headers: {"Content-Type":"application/json"},
+    fetch(IN + "/input", { method: "POST",
+      headers: {"Content-Type":"application/json", "x-auth": TOKEN},
       body: JSON.stringify(ev) }).catch(() => {})
   );
 }

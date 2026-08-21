@@ -9,10 +9,16 @@ TEMPLATE="$ROOT/scripts/live-view.html"
 FRAME_PNG=/tmp/prime-desktop-live.png
 FRAME_JPG=/tmp/prime-desktop-live.jpg
 INPUT_PORT=$((PORT + 1))
+TOKEN=$(python3 -c "import secrets; print(secrets.token_hex(16))")
+# Set LIVE_VIEW_EVAL=1 to enable the remote eval probe (arbitrary JS in the
+# renderer — dev/debug only, leave off for normal use).
+EVAL_FLAG=""
+if [ "${LIVE_VIEW_EVAL:-0}" = "1" ]; then EVAL_FLAG="PRIME_DESKTOP_ALLOW_EVAL=1"; fi
 
-# 1. app with self-capture + remote input bridge
-PRIME_DESKTOP_LIVE_CAPTURE="$FRAME_PNG" PRIME_DESKTOP_INPUT_PORT="$INPUT_PORT" PRIME_DESKTOP_ALLOW_EVAL=1 \
-  nohup npx electron . > /tmp/prime-desktop-live.log 2>&1 &
+# 1. app with self-capture + token-gated remote input bridge
+env PRIME_DESKTOP_LIVE_CAPTURE="$FRAME_PNG" PRIME_DESKTOP_INPUT_PORT="$INPUT_PORT" \
+    PRIME_DESKTOP_INPUT_TOKEN="$TOKEN" $EVAL_FLAG \
+    nohup npx electron . > /tmp/prime-desktop-live.log 2>&1 &
 echo "app started"
 
 # 2. PNG->JPG bridge
@@ -34,7 +40,8 @@ cat > /tmp/pd-live-server.py <<PY
 import http.server, socketserver, threading, os
 FRAME = "$FRAME_JPG"
 PORT = $PORT
-HTML = open("$TEMPLATE", "rb").read()
+TOKEN = "$TOKEN"
+HTML = open("$TEMPLATE", "rb").read().replace(b"__INPUT_TOKEN__", TOKEN.encode())
 class H(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/" or self.path.startswith("/?"):
@@ -72,4 +79,5 @@ PY
 nohup python3 /tmp/pd-live-server.py > /tmp/pd-live-server.log 2>&1 &
 sleep 2
 IP=$(hostname -I | awk '{print $1}')
-echo "live view + control: http://$IP:$PORT  (LAN)"
+echo "live view + control: http://$IP:$PORT  (LAN) — input is token-gated"
+if [ "${LIVE_VIEW_EVAL:-0}" = "1" ]; then echo "WARNING: LIVE_VIEW_EVAL is ON (remote arbitrary JS enabled)"; fi

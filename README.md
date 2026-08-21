@@ -74,7 +74,14 @@ scripts/live-view.sh [port]   # default 8090
 
 Then open the printed URL (e.g. `http://<host-ip>:8090`) from any device.
 The app self-captures its framebuffer ~1x/sec and streams it as MJPEG —
-no GPU, VNC, or compositor required.
+no GPU, VNC, or compositor required. The page is also **interactive**:
+click, scroll, and type to control the app remotely.
+
+Security: the input bridge is token-gated (a fresh secret per session,
+embedded only in the served control page) and bound to all interfaces so
+anyone on the network can reach the *viewer* — only token holders can
+*control* the app. A remote eval probe exists for debugging but is disabled
+unless `LIVE_VIEW_EVAL=1` is set. Don't run the viewer on untrusted networks.
 
 ## Packaging
 
