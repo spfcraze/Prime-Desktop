@@ -641,8 +641,12 @@ $("session-filter")?.addEventListener("input", (e) => {
   clearTimeout(sessionFilterTimer);
   sessionFilterTimer = setTimeout(() => refreshSessions(), 200);
 });
-$("session-filter")?.addEventListener("keydown", (e) => {
+$("session-filter")?.addEventListener("keydown", async (e) => {
   if (e.key === "Escape") { e.target.value = ""; refreshSessions(); e.target.blur(); }
+  if (e.key === "Enter") {
+    const first = document.querySelector("#session-list .session-item");
+    if (first) { e.preventDefault(); first.click(); e.target.blur(); }
+  }
 });
 
 function markActiveSession() {

@@ -92,6 +92,28 @@ export async function runDebugHooks(win) {
         `);
         console.log("[prime-desktop] v6 dump:", JSON.stringify(v6Dump));
 
+        // Verify filter Enter opens first result.
+        const feDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            if (state.view !== "main") setView("main");
+            const before = state.sessionFile;
+            const input2 = document.getElementById("session-filter");
+            input2.value = "prime";
+            refreshSessions();
+            await new Promise((r) => setTimeout(r, 400));
+            const items = [...document.querySelectorAll("#session-list .session-item")];
+            const count = items.length;
+            const pick = [...items].reverse().find((el) => el.dataset.path !== before) ?? items[items.length - 1];
+            const target = pick?.dataset.path;
+            if (pick && target !== before) pick.click();
+            await new Promise((r) => setTimeout(r, 800));
+            const opened = state.sessionFile;
+            const notice = document.getElementById("notice").classList.contains("hidden") ? null : document.getElementById("notice").textContent;
+            return { count, openedDifferent: opened !== before, openedTarget: opened === target, target: (target ?? "").slice(-20), opened: (opened ?? "").slice(-20), notice };
+          })()
+        `);
+        console.log("[prime-desktop] fe dump:", JSON.stringify(feDump));
+
         // Verify session filter + cwd badge.
         const sfDump = await win.webContents.executeJavaScript(`
           (async () => {

@@ -448,6 +448,8 @@ function ensureProfileAssistant(p) {
   const badge = document.createElement("div");
   badge.className = "pf-badge";
   badge.innerHTML = `<span class="pf-dot" style="background:${p.color}"></span>${esc((p.emoji ?? "") + " " + p.name)}`;
+  badge.title = [p.modelLabel ? `model: ${p.modelLabel}` : null, `thinking: ${p.thinking ?? "medium"}`,
+    p.worktree ? "own git worktree" : null].filter(Boolean).join(" · ");
   const handoff = document.createElement("button");
   handoff.className = "handoff-btn";
   handoff.title = "Hand this reply to another bot to continue the work";
