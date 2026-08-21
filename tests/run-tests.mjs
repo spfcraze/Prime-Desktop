@@ -183,5 +183,45 @@ test("remote-input: rejects without token, applies with token", async () => {
   delete process.env.PRIME_DESKTOP_INPUT_TOKEN;
 });
 
+// 7. ProfileManager worktree lifecycle against a real temp git repo
+test("profiles: worktree create → status → merge → remove", async () => {
+  const fs = await import("node:fs");
+  const repo = path.join(os.tmpdir(), `pd-wt-test-${Date.now()}`);
+  const g = (args, cwd) => execFileSync("git", args, { cwd, encoding: "utf8" });
+  fs.mkdirSync(repo, { recursive: true });
+  g(["init", "-q"], repo);
+  g(["config", "user.email", "t@t"], repo);
+  g(["config", "user.name", "t"], repo);
+  fs.writeFileSync(path.join(repo, "base.txt"), "base\n");
+  g(["add", "-A"], repo); g(["commit", "-qm", "init"], repo);
+
+  const store = path.join(os.tmpdir(), `pd-wt-store-${Date.now()}.json`);
+  const pm = new ProfileManager({ sdk: {}, host: { runtime: { cwd: repo }, modelRegistry: { find: () => null }, authStorage: {} }, send: () => {}, storePath: store });
+  pm.save({ id: "wt1", name: "WtBot", worktree: true });
+
+  const wt = pm.ensureWorktree("wt1");
+  assert.ok(fs.existsSync(path.join(wt, ".git")), "worktree created");
+  assert.ok(g(["rev-parse", "--verify", "pd/wt1"], repo).trim().length === 40, "branch created");
+
+  // simulate bot work inside the worktree
+  fs.writeFileSync(path.join(wt, "feature.txt"), "WORKING\n");
+
+  const status = pm.worktreeStatus("wt1");
+  assert.ok(status.changes.includes("feature.txt"), "status sees the change");
+
+  const merge = pm.mergeWorktree("wt1");
+  assert.ok(merge.merged > 0, "merge produced a patch");
+  assert.equal(fs.readFileSync(path.join(repo, "feature.txt"), "utf8"), "WORKING\n", "merged into main tree");
+
+  // main repo status must not show .pd-worktrees (auto-excluded)
+  const mainStatus = g(["status", "--porcelain"], repo).trim();
+  assert.ok(!mainStatus.includes(".pd-worktrees"), "worktree dir excluded from main status");
+
+  pm.removeWorktree("wt1");
+  assert.ok(!fs.existsSync(wt), "worktree removed");
+  fs.rmSync(repo, { recursive: true, force: true });
+  fs.rmSync(store, { force: true });
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
