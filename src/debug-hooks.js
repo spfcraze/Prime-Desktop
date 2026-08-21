@@ -155,6 +155,22 @@ export async function runDebugHooks(win) {
         `);
         console.log("[prime-desktop] lbl dump:", JSON.stringify(lblDump));
 
+        // Verify bot template gallery.
+        const tplDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            openProfileModal();
+            const sel = document.getElementById("pf-template");
+            const opts = [...sel.options].map((o) => o.value);
+            sel.value = "security";
+            applyBotTemplate("security");
+            const name = document.getElementById("pf-name").value;
+            const persona = document.getElementById("pf-persona").value.slice(0, 30);
+            closeProfileModal();
+            return { opts, name, persona };
+          })()
+        `);
+        console.log("[prime-desktop] tpl dump:", JSON.stringify(tplDump));
+
         // Verify session list empty state.
         const esDump = await win.webContents.executeJavaScript(`
           (async () => {

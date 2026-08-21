@@ -136,6 +136,19 @@
   <div id="modal-backdrop" class="modal-backdrop hidden">
     <div id="profile-modal" class="modal">
       <div class="modal-title" id="profile-modal-title">New bot</div>
+    <div class="form-row">
+      <label>Template</label>
+      <select id="pf-template">
+        <option value="">(blank)</option>
+        <option value="reviewer">Code Reviewer</option>
+        <option value="tester">Tester</option>
+        <option value="docs">Docs Writer</option>
+        <option value="security">Security Reviewer</option>
+        <option value="pm">Project Manager</option>
+        <option value="architect">Architect</option>
+        <option value="coder">Coder</option>
+      </select>
+    </div>
       <div class="form-row">
         <label>Emoji</label>
         <input id="pf-emoji" maxlength="4" placeholder="🤖" />

@@ -108,6 +108,40 @@ app.whenReady().then(async () => {
     });
 
     handle("profiles:list", () => profileManager.list());
+    handle("bots:export", async () => {
+      const result = await dialog.showSaveDialog(win, {
+        title: "Export bots as JSON",
+        defaultPath: path.join(app.getPath("documents"), "prime-desktop-bots.json"),
+        filters: [{ name: "JSON", extensions: ["json"] }],
+      });
+      if (result.canceled || !result.filePath) return null;
+      await fsp.writeFile(result.filePath, JSON.stringify({ profiles: profileManager.list() }, null, 2), "utf8");
+      return { saved: result.filePath, count: profileManager.list().length };
+    });
+    handle("bots:import", async () => {
+      const result = await dialog.showOpenDialog(win, {
+        title: "Import bots from JSON",
+        filters: [{ name: "JSON", extensions: ["json"] }],
+        properties: ["openFile"],
+      });
+      if (result.canceled || !result.filePaths[0]) return null;
+      const raw = JSON.parse(await fsp.readFile(result.filePaths[0], "utf8"));
+      const list = Array.isArray(raw) ? raw : raw.profiles;
+      if (!Array.isArray(list)) throw new Error("File does not contain a profiles array");
+      let imported = 0;
+      for (const cfg of list) {
+        if (!cfg?.id || !cfg?.name) continue;
+        profileManager.save({
+          id: String(cfg.id), name: String(cfg.name),
+          emoji: cfg.emoji, color: cfg.color, provider: cfg.provider,
+          modelId: cfg.modelId, modelLabel: cfg.modelLabel, thinking: cfg.thinking,
+          persona: cfg.persona, worktree: !!cfg.worktree, cwd: cfg.cwd ?? null,
+          muted: !!cfg.muted,
+        });
+        imported++;
+      }
+      return { imported };
+    });
     handle("profiles:save", (cfg) => profileManager.save(cfg));
     handle("profiles:delete", (id) => profileManager.remove(id));
     handle("profile:prompt", (id, text, images) => profileManager.prompt(id, text, images));

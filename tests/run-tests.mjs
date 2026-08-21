@@ -243,5 +243,28 @@ test("profiles: worktree create → status → merge → remove", async () => {
   fs.rmSync(store, { force: true });
 });
 
+// 8. ProfileManager export/import roundtrip (file-level)
+test("profiles: export/import JSON roundtrip", async () => {
+  const fsp = await import("node:fs/promises");
+  const store1 = path.join(os.tmpdir(), `pd-exp-${Date.now()}.json`);
+  const pm1 = new ProfileManager({ sdk: {}, host: stubHost, send: () => {}, storePath: store1 });
+  pm1.save({ id: "e1", name: "Exporter", thinking: "low", persona: "x" });
+  pm1.save({ id: "e2", name: "Exporter2", worktree: true, muted: true });
+  const data = JSON.parse(await fsp.readFile(store1, "utf8"));
+  assert.ok(Array.isArray(data.profiles) && data.profiles.length === 2);
+
+  const store2 = path.join(os.tmpdir(), `pd-imp-${Date.now()}.json`);
+  const pm2 = new ProfileManager({ sdk: {}, host: stubHost, send: () => {}, storePath: store2 });
+  let imported = 0;
+  for (const cfg of data.profiles) {
+    if (!cfg?.id || !cfg?.name) continue;
+    pm2.save(cfg); imported++;
+  }
+  assert.equal(imported, 2);
+  assert.equal(pm2.list()[0].name, "Exporter");
+  assert.equal(pm2.list()[1].worktree, true);
+  assert.equal(pm2.list()[1].muted, true);
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

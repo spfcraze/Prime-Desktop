@@ -103,6 +103,8 @@ const PALETTE_ACTIONS = [
     input.value = "Produce a concise after-action review of the work in this session so far: (1) goal(s), (2) actions taken including files changed, (3) result and how it was verified, (4) risks and recommended next steps.";
     sendPrompt();
   } },
+  { title: "Export all bots as JSON", kw: "bots export share json profiles", run: () => exportBots() },
+  { title: "Import bots from JSON", kw: "bots import json profiles", run: () => importBots() },
   { title: "Export chat as markdown", kw: "export save markdown download", run: () => exportChat() },
   { title: "Open shell panel", kw: "terminal shell command run", run: () => { toggleDock(true); document.querySelector('.dock-tab[data-tab="shell"]').click(); } },
   { title: "Show files touched this session", kw: "changed files activity edits session", run: () => {
@@ -243,6 +245,19 @@ $("palette-input").addEventListener("keydown", (e) => {
 $("palette-backdrop").addEventListener("mousedown", (e) => {
   if (e.target === $("palette-backdrop")) closePalette();
 });
+
+/* ================= bots import/export ================= */
+async function exportBots() {
+  const res = await api.invoke("bots:export");
+  if (res.ok && res.data) showNotice(`Exported ${res.data.count} bots to ${res.data.saved}`);
+  else if (!res.ok) showNotice(res.error, true);
+}
+
+async function importBots() {
+  const res = await api.invoke("bots:import");
+  if (res.ok && res.data) { showNotice(`Imported ${res.data.imported} bots`); refreshProfiles(); }
+  else if (!res.ok) showNotice(res.error, true);
+}
 
 /* ================= TTS + fan-out buttons ================= */
 $("tts-btn").addEventListener("click", () => {

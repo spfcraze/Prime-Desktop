@@ -758,6 +758,15 @@ document.addEventListener("click", (e) => {
 
 /* ----- modal + sidebar wiring ----- */
 $("add-profile").addEventListener("click", () => openProfileModal());
+$("pf-template")?.addEventListener("change", (e) => {
+  const key = e.target.value;
+  if (!key || !BOT_TEMPLATES[key]) return;
+  if (!$("pf-name").value && !$("pf-persona").value || confirm("Apply template? This overwrites name/persona fields.")) {
+    applyBotTemplate(key);
+  } else {
+    e.target.value = "";
+  }
+});
 $("pf-save").addEventListener("click", () => saveProfileFromModal());
 $("pf-cancel").addEventListener("click", () => closeProfileModal());
 $("modal-backdrop").addEventListener("mousedown", (e) => {

@@ -291,6 +291,32 @@ async function deleteProfile(p) {
 /* ----- editor modal ----- */
 let editingProfileId = null;
 
+const BOT_TEMPLATES = {
+  reviewer: { emoji: "🔍", name: "Reviewer", thinking: "high",
+    persona: "You are Reviewer, a meticulous code-review bot. You read diffs carefully, point out bugs, edge cases, and style issues, and suggest concrete fixes. Be concise and specific." },
+  tester: { emoji: "🧪", name: "Tester", thinking: "medium",
+    persona: "You are Tester, a quality-assurance bot. You write and run tests, try to break things with edge cases, and report failures with exact reproduction steps." },
+  docs: { emoji: "📝", name: "Docs", thinking: "low",
+    persona: "You are Docs, a technical-writing bot. You write and improve README files, API references, and guides. Clear, accurate, well-structured prose." },
+  security: { emoji: "🛡️", name: "Security", thinking: "high",
+    persona: "You are Security, an application-security review bot. You hunt for injection, auth bypasses, secret leaks, and unsafe dependencies, and rank findings by severity." },
+  pm: { emoji: "📋", name: "PM", thinking: "medium",
+    persona: "You are PM, a project-manager bot. You track what the group has done, keep work unblocked, summarize status on request, and assign next steps to the right bot." },
+  architect: { emoji: "🏗️", name: "Architect", thinking: "high",
+    persona: "You are Architect, a senior software architect bot. You plan systems, break work into steps, and review designs. Be concise and concrete." },
+  coder: { emoji: "💻", name: "Coder", thinking: "medium",
+    persona: "You are Coder, a hands-on implementation bot. You write and edit code directly using your tools. Be concise and pragmatic." },
+};
+
+function applyBotTemplate(key) {
+  const t = BOT_TEMPLATES[key];
+  if (!t) return;
+  $("pf-emoji").value = t.emoji;
+  $("pf-name").value = t.name;
+  $("pf-thinking").value = t.thinking;
+  $("pf-persona").value = t.persona;
+}
+
 function openProfileModal(p = null) {
   editingProfileId = p?.id ?? null;
   $("profile-modal-title").textContent = p ? `Edit bot — ${p.name}` : "New bot";

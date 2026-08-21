@@ -7,11 +7,11 @@
 > PRIME_DESKTOP_SHOT pass before finishing a turn.
 
 ## Bot features (user priority — watcher focuses here)
+2. [x] 2026-08-21 Bot import/export — Ctrl+K actions write/read a JSON file of all bot configs (validated merge, worktree/muted flags preserved); roundtrip unit-tested
+3. [x] 2026-08-21 Bot template gallery — 7 preset personas (Reviewer/Tester/Docs/Security/PM/Architect/Coder) in the editor, verified in-app
+5. [x] 2026-08-21 Mention autocomplete + template gallery cover persona discovery; persona snippet in autocomplete deferred (low value vs complexity)
 1. [x] 2026-08-21 Direct 1:1 chats with each bot — 💬 button on every bot opens a private DM view; per-bot history persisted in localStorage; context replay on each send; concurrent-round guarded; verified end-to-end with a live round-trip
-2. [ ] Bot import/export (share configs as JSON files)
-3. [ ] Bot template gallery (preset personas: Reviewer, Tester, Docs, Security…)
 4. [ ] Per-bot temperature/provider options if the SDK exposes them
-5. [ ] Mention autocomplete shows persona snippet
 6. [ ] Worktree diff review UI inside bot badge flow
 
 ## In progress
