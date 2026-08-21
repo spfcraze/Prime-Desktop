@@ -30,6 +30,7 @@ function createWindow() {
     height: 900,
     minWidth: 900,
     minHeight: 600,
+    icon: path.join(__dirname, "..", "build", "icon.png"),
     backgroundColor: "#101014",
     titleBarStyle: process.platform === "darwin" ? "hiddenInset" : "default",
     autoHideMenuBar: true,

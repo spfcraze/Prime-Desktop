@@ -43,13 +43,16 @@
         "deb"
       ],
       "category": "Development",
-      "maintainer": "prime-desktop contributors <prime-desktop@localhost>"
+      "maintainer": "prime-desktop contributors <prime-desktop@localhost>",
+      "icon": "build/icon.png"
     },
     "win": {
       "target": [
         "nsis"
-      ]
-    }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "icon": "build/icon.png"
   },
   "author": {
     "name": "prime-desktop contributors",
