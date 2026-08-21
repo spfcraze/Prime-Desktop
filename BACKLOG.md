@@ -48,6 +48,7 @@
 - [x] 2026-08-21 README now embeds a real screenshot; version bumped to 0.3.0
 
 ## Code health (watcher turn)
+- [x] 2026-08-21 Group chat windowing: renders the most recent 200 group messages with "Load earlier" expansion (scroll preserved); fixed double-render on expand. Verified with a synthetic 450-message log
 - [x] 2026-08-21 Bot save validates thinking levels (whitelist, invalid → medium); bot template integrity test — 32 tests total
 - [x] 2026-08-21 Bot badge tooltips show a persona preview; DM worktree hint now distinguishes 'will be created on first message' from 'clean'
 - [x] 2026-08-21 DM exports include per-message timestamps; mention parser test for case-variant duplicate collapse (30 tests)

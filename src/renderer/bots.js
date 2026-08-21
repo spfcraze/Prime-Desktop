@@ -864,9 +864,33 @@ function upsertToolCardIn(live, toolCallId, toolName, mutate) {
   mutate(card);
 }
 
+const GROUP_RENDER_WINDOW = 200;
+let groupRenderWindow = GROUP_RENDER_WINDOW;
+
 function renderGroupLog() {
   if (state.view !== "group") return;
-  for (const m of groupLog) {
+  tInner.innerHTML = "";
+  state.liveProfiles.clear();
+  const hidden = Math.max(0, groupLog.length - groupRenderWindow);
+  const visible = hidden > 0 ? groupLog.slice(hidden) : groupLog;
+  if (hidden > 0) {
+    const more = document.createElement("button");
+    more.className = "load-earlier";
+    more.textContent = `↑ Load ${Math.min(hidden, GROUP_RENDER_WINDOW)} earlier messages (${hidden} hidden)`;
+    more.addEventListener("click", () => {
+      const keepTop = transcript.scrollTop;
+      const oldHeight = transcript.scrollHeight;
+      groupRenderWindow += GROUP_RENDER_WINDOW;
+      renderGroupLog();
+      transcript.scrollTop = transcript.scrollHeight - oldHeight + keepTop;
+    });
+    tInner.appendChild(more);
+  }
+  renderGroupEntries(visible);
+}
+
+function renderGroupEntries(visible) {
+  for (const m of visible) {
     if (m.role === "user") addUserBubble(m.text);
     else {
       const p = profileById(m.profileId) ?? { id: m.profileId, name: m.name, color: "#7c6cf0", emoji: "🤖" };
