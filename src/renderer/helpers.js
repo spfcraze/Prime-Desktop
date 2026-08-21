@@ -58,17 +58,26 @@ function parseMentionsIn(text, profiles, groupView) {
   if (/@\ball\b/i.test(text) && profiles.length) {
     return profiles.filter((p) => groupView ? !p.muted : true).map((p) => p.id);
   }
-  const found = [];
-  const names = [...profiles].sort((a, b) => b.name.length - a.name.length);
-  let rest = text;
-  for (const p of names) {
+  // Find the first occurrence of each profile name, ordered by position in the
+  // text (so round-based replies follow the order the user typed). Ties and
+  // overlaps resolve to the longer name, preventing prefix shadowing
+  // (e.g. a bot named "Dev" must not swallow "@DevOps").
+  const matches = [];
+  for (const p of profiles) {
     const re = new RegExp("@" + p.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
-    if (re.test(rest)) {
-      found.push(p.id);
-      rest = rest.replace(re, "");
+    const m = re.exec(text);
+    if (m) matches.push({ id: p.id, start: m.index, len: m[0].length });
+  }
+  matches.sort((x, y) => x.start - y.start || y.len - x.len);
+  const out = [];
+  let lastEnd = -1;
+  for (const m of matches) {
+    if (m.start >= lastEnd) {
+      out.push(m.id);
+      lastEnd = m.start + m.len;
     }
   }
-  return found;
+  return out;
 }
 
 if (typeof module !== "undefined" && module.exports) {

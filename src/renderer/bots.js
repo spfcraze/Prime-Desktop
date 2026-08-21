@@ -96,9 +96,11 @@ async function sendPrompt() {
   }
   if (state.view === "main" && mentions.length === 0) {
     lastMainPrompt = text;
+    const wasStreaming = state.streaming;
     addUserBubble(text, images);
     const res = await api.invoke("prompt", text, images);
     if (!res.ok) { showNotice(res.error, true); return; }
+    if (wasStreaming) addSystemNote("Message queued — will be delivered to the agent mid-run.");
     setStreaming(true);
     return;
   }

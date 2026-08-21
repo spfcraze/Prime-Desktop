@@ -93,16 +93,21 @@ test("helpers: parseMentionsIn order + @all + mute", () => {
   const profiles = [
     { id: "a", name: "Architect" }, { id: "c", name: "Coder" }, { id: "q", name: "QA" },
   ];
-  // longest-name-first matching prevents prefix shadowing
-  assert.deepEqual(H.parseMentionsIn("hey @Coder and @Architect", profiles, true), ["a", "c"]);
+  // mentions follow TEXT order (round replies speak in the order typed)
+  assert.deepEqual(H.parseMentionsIn("hey @Coder and @Architect", profiles, true), ["c", "a"]);
+  assert.deepEqual(H.parseMentionsIn("hey @Architect then @Coder", profiles, true), ["a", "c"]);
+  // longest name wins on overlap (prefix shadowing)
   const shadow = [{ id: "d", name: "Dev" }, { id: "do", name: "DevOps" }];
   assert.deepEqual(H.parseMentionsIn("@DevOps ship it", shadow, true), ["do"]);
+  assert.deepEqual(H.parseMentionsIn("@Dev ship it", shadow, true), ["d"]);
   assert.deepEqual(H.parseMentionsIn("@all plan it", profiles, true), ["a", "c", "q"]);
   const muted = profiles.map((p) => p.id === "c" ? { ...p, muted: true } : p);
   assert.deepEqual(H.parseMentionsIn("@all plan it", muted, true), ["a", "q"]);
   // explicit mention of a muted bot still matches
   assert.deepEqual(H.parseMentionsIn("@Coder go", muted, true), ["c"]);
   assert.deepEqual(H.parseMentionsIn("no mentions", profiles, true), []);
+  // mentions are case-insensitive
+  assert.deepEqual(H.parseMentionsIn("hey @coder and @ARCHITECT", profiles, true), ["c", "a"]);
 });
 
 // 5. ProfileManager config cleaning + persistence (stubbed host — no SDK needed)
