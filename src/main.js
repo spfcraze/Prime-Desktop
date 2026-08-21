@@ -269,6 +269,47 @@ app.whenReady().then(async () => {
         `);
         console.log("[prime-desktop] diff dump:", JSON.stringify(diffDump));
 
+        // Verify mute toggle.
+        const muteDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            const before = activeProfiles().length;
+            const coder = state.profiles.find((p) => p.name === "Coder");
+            await toggleMute(coder);
+            await new Promise((r) => setTimeout(r, 500));
+            const after = activeProfiles().length;
+            const coder2 = state.profiles.find((p) => p.name === "Coder");
+            const muted = !!coder2?.muted;
+            await toggleMute(coder2); // restore
+            await new Promise((r) => setTimeout(r, 500));
+            return { before, after, muted };
+          })()
+        `);
+        console.log("[prime-desktop] mute dump:", JSON.stringify(muteDump));
+
+        // Verify @all parsing + recent files palette.
+        const q4Dump = await win.webContents.executeJavaScript(`
+          (async () => {
+            const all = parseMentions("hey @all make a plan");
+            const none = parseMentions("just the two of us @Architect");
+            openPreview("package.json");
+            await new Promise((r) => setTimeout(r, 500));
+            openPreview("README.md");
+            await new Promise((r) => setTimeout(r, 500));
+            openPalette();
+            const items = [...document.querySelectorAll("#palette-list .palette-item")].map((x) => x.textContent);
+            closePalette();
+            return { allCount: all.length, one: none.length === 1,
+                     recentInPalette: items.filter((t) => t.startsWith("Preview file:")).length };
+          })()
+        `);
+        console.log("[prime-desktop] q4 dump:", JSON.stringify(q4Dump));
+
+        // Verify context window info.
+        const ctxDump = await win.webContents.executeJavaScript(
+          `({ ctx: state.modelContext, usageText: document.getElementById("usage-stat").textContent })`
+        );
+        console.log("[prime-desktop] ctx dump:", JSON.stringify(ctxDump));
+
         // Verify theme, handoff buttons, AAR action.
         const v3Dump = await win.webContents.executeJavaScript(`
           (async () => {

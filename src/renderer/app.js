@@ -27,6 +27,7 @@ const state = {
   tts: false,
   dockTab: "files",
   attachments: [],     // { name, dataUrl } pending composer images
+  recentFiles: [],     // recently previewed paths for the palette
 };
 
 const api = window.primeDesktop;
@@ -140,6 +141,24 @@ function renderUsage() {
   const fmt = (n) => n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(n);
   $("usage-stat").textContent = `↑${fmt(u.input)} ↓${fmt(u.output)} · $${u.cost.toFixed(4)}`;
   $("usage-stat").title = `${u.requests} responses this session`;
+  // context-window pressure warning
+  const ctx = state.modelContext;
+  const el = $("usage-stat");
+  el.classList.remove("warn", "danger");
+  if (ctx && u.input > 0) {
+    const pct = u.input / ctx;
+    if (pct > 0.9) {
+      el.classList.add("danger");
+      el.title += ` — context nearly full (${Math.round(pct * 100)}% of ${fmt(ctx)}); run Compact (Ctrl+K)`;
+      if (!state.ctxWarned) { state.ctxWarned = true; showNotice("Context window nearly full — consider Compact (Ctrl+K → Compact context)."); }
+    } else if (pct > 0.7) {
+      el.classList.add("warn");
+      el.title += ` — ${Math.round(pct * 100)}% of the ${fmt(ctx)} context window used`;
+      state.ctxWarned = false;
+    } else {
+      state.ctxWarned = false;
+    }
+  }
 }
 
 let ttsQueue = [];
@@ -260,10 +279,27 @@ function toolResultPreview(result) {
   } catch { return String(result); }
 }
 
+let lastMainPrompt = null;
+
 function addSystemNote(text, isError = false) {
   const n = document.createElement("div");
   n.className = isError ? "error-note" : "system-note";
   n.textContent = text;
+  if (isError && lastMainPrompt) {
+    const retry = document.createElement("button");
+    retry.className = "retry-btn";
+    retry.textContent = "↻ Retry";
+    retry.title = "Re-send your last message";
+    retry.addEventListener("click", async () => {
+      retry.disabled = true;
+      retry.textContent = "retrying…";
+      addUserBubble(lastMainPrompt);
+      const res = await api.invoke("prompt", lastMainPrompt);
+      if (!res.ok) { showNotice(res.error, true); return; }
+      setStreaming(true);
+    });
+    n.appendChild(retry);
+  }
   tInner.appendChild(n);
   scrollBottom(false);
 }
@@ -459,6 +495,7 @@ function applyState(s) {
   if (!s?.ok) return;
   if (s.sessionId && s.sessionId !== state.sessionId) {
     state.usage = { input: 0, output: 0, cost: 0, requests: 0 };
+    state.ctxWarned = false;
     renderUsage();
   }
   state.cwd = s.cwd;
@@ -473,6 +510,7 @@ function applyState(s) {
     if ([...sel.options].some((o) => o.value === val)) sel.value = val;
   }
   if (s.thinkingLevel) $("thinking-select").value = s.thinkingLevel;
+  state.modelContext = s.model?.contextWindow ?? null;
   state.streaming = !!s.isStreaming;
   setStreaming(state.streaming);
   markActiveSession();
@@ -671,7 +709,14 @@ input.addEventListener("paste", (e) => {
   }
 });
 
+function activeProfiles() {
+  return state.profiles.filter((p) => !p.muted);
+}
+
 function parseMentions(text) {
+  if (/@\ball\b/i.test(text) && state.profiles.length) {
+    return (state.view === "group" ? activeProfiles() : state.profiles).map((p) => p.id);
+  }
   const found = [];
   const names = [...state.profiles].sort((a, b) => b.name.length - a.name.length);
   let rest = text;
@@ -698,9 +743,10 @@ async function sendPrompt() {
   renderAttachments();
   let mentions = parseMentions(text);
   if (state.view === "group" && mentions.length === 0) {
-    mentions = state.profiles.map((p) => p.id);
+    mentions = activeProfiles().map((p) => p.id);
   }
   if (state.view === "main" && mentions.length === 0) {
+    lastMainPrompt = text;
     addUserBubble(text, images);
     const res = await api.invoke("prompt", text, images);
     if (!res.ok) { showNotice(res.error, true); return; }
@@ -757,14 +803,17 @@ function renderProfileList() {
       <span class="pf-model">${esc(p.modelLabel ?? "")}</span>
       <span class="pf-actions">
         ${p.worktree ? '<button data-act="merge" title="Merge worktree changes into the main working tree">⇩</button>' : ""}
+        <button data-act="mute" title="${p.muted ? "Unmute bot (include in @all / parallel)" : "Mute bot (excluded from @all / parallel)"}">${p.muted ? "🔇" : "🔊"}</button>
         <button data-act="edit" title="Edit">✎</button>
         <button data-act="del" title="Delete">✕</button>
       </span>`;
+    if (p.muted) b.style.opacity = "0.55";
     b.addEventListener("click", (e) => {
       const act = e.target?.dataset?.act;
       if (act === "edit") { openProfileModal(p); return; }
       if (act === "del") { deleteProfile(p); return; }
       if (act === "merge") { mergeWorktree(p); return; }
+      if (act === "mute") { toggleMute(p); return; }
       mentionProfile(p);
     });
     list.appendChild(b);
@@ -815,6 +864,12 @@ function chooseHandoffTarget(source, live) {
   document.body.appendChild(menu);
   const dismiss = (e) => { if (!menu.contains(e.target)) { menu.remove(); document.removeEventListener("mousedown", dismiss); } };
   setTimeout(() => document.addEventListener("mousedown", dismiss), 0);
+}
+
+async function toggleMute(p) {
+  const res = await api.invoke("profiles:save", { ...p, muted: !p.muted });
+  if (!res.ok) { showNotice(res.error, true); return; }
+  refreshProfiles();
 }
 
 async function mergeWorktree(p) {
@@ -1265,6 +1320,7 @@ async function refreshDock() {
 }
 
 async function openPreview(relPath) {
+  state.recentFiles = [relPath, ...(state.recentFiles ?? []).filter((f) => f !== relPath)].slice(0, 12);
   state.dockTab = "preview";
   for (const t of document.querySelectorAll(".dock-tab")) {
     t.classList.toggle("active", t.dataset.tab === "preview");
@@ -1461,6 +1517,9 @@ function paletteActions() {
   }
   for (const s of state.sessions.slice(0, 12)) {
     acts.push({ title: `Open session: ${(s.firstMessage || s.id).slice(0, 60)}`, kw: "resume history", run: () => openSession(s.path) });
+  }
+  for (const f of state.recentFiles ?? []) {
+    acts.push({ title: `Preview file: ${f}`, kw: "recent file open view", run: () => { toggleDock(true); openPreview(f); } });
   }
   return acts;
 }

@@ -52,6 +52,7 @@ export class ProfileManager {
       worktree: !!p.worktree,
       worktreePath: p.worktree ? this.worktreePath(p.id, p.cwd || undefined) : null,
       cwd: p.cwd ?? null,
+      muted: !!p.muted,
     }));
   }
 
@@ -144,6 +145,7 @@ export class ProfileManager {
       persona: String(cfg.persona ?? ""),
       worktree: !!cfg.worktree,
       cwd: (typeof cfg.cwd === "string" && cfg.cwd.trim()) ? cfg.cwd.trim() : null,
+      muted: !!cfg.muted,
     };
     this.profiles.set(clean.id, clean);
     // Config changed: drop the live session so the next prompt rebuilds it.

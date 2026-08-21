@@ -21,10 +21,11 @@
 4. [x] 2026-08-21 Per-bot working-directory override (pf-cwd field, validated at session build; verified headlessly)
 5. [x] 2026-08-21 Edit-tool diff rendering (colored +/-/@ lines in tool cards, main + bots)
 6. [x] 2026-08-21 Session rename — SKIPPED permanently: SDK exposes sessionName getter only, no setter
-7. [ ] Auto-compaction warning banner when context nears limit (usage-based estimate)
+7. [x] 2026-08-21 Context-pressure warning — usage meter turns warn >70% / danger >90% of model contextWindow, with compact suggestion
 8. [ ] Bot "handoff" action: send a bot's last reply as the next bot's prompt in one click
 9. [ ] Keyboard shortcut cheat-sheet overlay (? key or Ctrl+/)
-10. [ ] Group chat: @all alias, and per-bot mute in parallel mode
+10. [x] 2026-08-21 @all alias in mentions + recent-files quick switcher in palette
++   [ ] Per-bot mute (excluded from @all and parallel fan-out)
 11. [ ] Recent-files quick switcher in palette (last 10 opened previews)
 12. [ ] Light theme toggle (persisted)
 13. [ ] i18n-ready strings extraction (low priority)

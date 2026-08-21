@@ -131,7 +131,10 @@ export class AgentHost {
       sessionId: s?.sessionId,
       sessionFile: s?.sessionFile,
       isStreaming: s?.isStreaming ?? false,
-      model: model ? { provider: model.provider, id: model.id, name: model.name ?? model.id } : null,
+      model: model ? {
+        provider: model.provider, id: model.id, name: model.name ?? model.id,
+        contextWindow: model.contextWindow ?? null, maxTokens: model.maxTokens ?? null,
+      } : null,
       thinkingLevel: s?.thinkingLevel ?? "medium",
     });
   }

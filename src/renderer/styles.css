@@ -521,3 +521,12 @@ body.light {
 }
 body.light .bubble pre, body.light #preview-content pre { background: #f0f0f4; }
 body.light #transcript .tool-card { background: #fafafc; }
+
+#usage-stat.warn { color: var(--warn); }
+#usage-stat.danger { color: var(--danger); font-weight: 600; }
+
+.retry-btn {
+  margin-left: 10px; background: transparent; border: 1px solid var(--danger);
+  color: #ffb3b3; border-radius: 6px; padding: 1px 8px; cursor: pointer; font-size: 11.5px;
+}
+.retry-btn:hover { background: rgba(224, 85, 85, 0.15); }
