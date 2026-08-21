@@ -16,10 +16,18 @@ config, auth, models, and session history are used as-is.
 - Chat with streaming responses (markdown, code blocks)
 - Live thinking stream (collapsible) and tool-call cards with output
 - **Bots (profiles)** — named bots with their own model, thinking level, persona,
-  color, and emoji. Mention them with `@Name` (autocomplete included). Bots have
-  full tools and share the working directory, and the **Group chat** view
-  (💬 in the top bar) lets several bots discuss and work on the same project.
+  color, and emoji. Mention them with `@Name` (autocomplete shows each bot's
+  persona). Bots have full tools and share the working directory.
   Bots are stored in `userData/profiles.json`.
+- **Private DMs** — the 💬 button on any bot opens a persistent 1:1 chat with
+  it (own history, context replay across restarts, unread badge when a reply
+  lands while you're elsewhere, 🧠 reset-memory and ↻ continue actions).
+- **Group chat** (💬 in the top bar) — several bots discuss and work on the same
+  project: `↻ Round` takes turns, `⇉ Parallel` runs all mentioned bots at once,
+  and `✦ Synthesis` merges parallel results afterwards.
+- **Bot templates** — 7 preset personas (Reviewer, Tester, Docs, Security, PM,
+  Architect, Coder) one click away in the editor; clone bots with ⧉.
+- **Bot import/export** — share bot configs as JSON via Ctrl+K.
 - **Parallel fan-out** (Orca-style) — in group chat, switch to `⇉ Parallel` and
   every mentioned bot works on the request **simultaneously** in its own session;
   `↻ Round` takes turns instead.
@@ -32,8 +40,11 @@ config, auth, models, and session history are used as-is.
   and it works on its own branch (`.pd-worktrees/<bot>`, branch `pd/<bot>`),
   leaving the main tree untouched. Merge changes back with one click (⇩ on the
   bot, or via Ctrl+K), inspect the diff first, or remove the worktree.
-- **Command palette** (Ctrl+K) — fuzzy search across commands, bot mentions, and
-  recent sessions.
+- **Command palette** (Ctrl+K) — fuzzy search across commands, bot mentions,
+  recent sessions, and full-text transcript search: type `find: <term>` to scan
+  saved sessions, group history, and DMs (results open at the match).
+- **Worktree action menu** — ⇩ on a worktree bot opens Review diff / Merge /
+  Changed files / Remove worktree.
 - **Conversation search** (Ctrl+F) — highlight all matches with next/previous.
 - **Usage meter** — live input/output token and cost totals per session.
 - **Voice readout** — optional TTS of assistant and bot replies.
