@@ -282,6 +282,8 @@ function toggleCheatSheet(show) {
         <tr><td>Ctrl+N</td><td>New chat</td></tr>
         <tr><td>Ctrl+G</td><td>Group chat view</td></tr>
         <tr><td>Ctrl+B</td><td>Workspace panel</td></tr>
+        <tr><td>Ctrl+S</td><td>Export chat as markdown</td></tr>
+        <tr><td>Ctrl+Shift+R</td><td>Reload the interface</td></tr>
         <tr><td>Esc</td><td>Close overlays (stops agent only outside the composer)</td></tr>
         <tr><td>@</td><td>Mention a bot (autocomplete)</td></tr>
       </table>
@@ -313,6 +315,7 @@ window.addEventListener("keydown", (e) => {
   }
   const k = e.key.toLowerCase();
   if (k === "s") { e.preventDefault(); exportChat(); }
+  else if (k === "r" && e.shiftKey) { e.preventDefault(); location.reload(); }
   else if (k === "=" || k === "+") { e.preventDefault(); api.setZoom(0.5); }
   else if (k === "-") { e.preventDefault(); api.setZoom(-0.5); }
   else if (k === "0") { e.preventDefault(); api.setZoom(0); }

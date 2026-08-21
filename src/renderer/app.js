@@ -769,6 +769,7 @@ window.__pdErrors = window.__pdErrors || [];
 window.addEventListener("error", (e) => {
   console.error("[prime-desktop]", e.error ?? e.message);
   window.__pdErrors.push(String(e.message ?? "unknown"));
+  if (window.__pdErrors.length > 50) window.__pdErrors.shift();
   showNotice(`Renderer error: ${String(e.message ?? "unknown").slice(0, 160)}`, true);
 });
 window.addEventListener("unhandledrejection", (e) => {
