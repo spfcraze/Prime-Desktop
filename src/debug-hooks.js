@@ -116,6 +116,24 @@ export async function runDebugHooks(win) {
         );
         console.log("[prime-desktop] amnesia dump:", JSON.stringify(amnDump));
 
+        // Verify empty-group send guard.
+        const egDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            setView("group");
+            const savedProfiles = state.profiles;
+            state.profiles = [];
+            const before = JSON.parse(localStorage.getItem("pd_group_log_v1") ?? "[]").length;
+            document.getElementById("input").value = "hello anyone?";
+            await sendPrompt();
+            await new Promise((r) => setTimeout(r, 300));
+            const after = JSON.parse(localStorage.getItem("pd_group_log_v1") ?? "[]").length;
+            const noticeShown = !document.getElementById("notice").classList.contains("hidden");
+            state.profiles = savedProfiles;
+            return { before, after, unchanged: before === after, noticeShown };
+          })()
+        `);
+        console.log("[prime-desktop] eg dump:", JSON.stringify(egDump));
+
         // Verify mention parsing delegation.
         const menDump = await win.webContents.executeJavaScript(
           `({ all: parseMentions("@all hi").length, one: parseMentions("yo @Coder").length })`

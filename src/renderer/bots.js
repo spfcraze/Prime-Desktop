@@ -89,6 +89,10 @@ async function sendPrompt() {
   let mentions = parseMentions(text);
   if (state.view === "group" && mentions.length === 0) {
     mentions = activeProfiles().map((p) => p.id);
+    if (mentions.length === 0) {
+      showNotice("No bots available to reply. Create one with the + button in the Bots panel.", true);
+      return;
+    }
   }
   if (state.view === "main" && mentions.length === 0) {
     lastMainPrompt = text;

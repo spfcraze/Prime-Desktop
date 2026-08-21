@@ -20,6 +20,7 @@
 - [x] 2026-08-21 README feature list completed (welcome, handoff, synthesis, mute, zoom, export shortcut); stale 0.1.0 artifacts removed
 
 ## Bug fixes (watcher turn)
+- [x] 2026-08-21 Group view with zero bots silently swallowed sent messages — now shows a guidance notice and keeps the composer text intact (verified)
 - [x] 2026-08-21 Deleting a worktree bot orphaned its worktree+branch on disk — delete flow now offers worktree/branch removal with explicit keep/delete choice
 - [x] 2026-08-21 Session filter: Escape clears and restores the full list
 - [x] 2026-08-21 Bot amnesia after config edit: saving a bot's config rebuilt its session but the context index still marked history as seen — next prompt sent no context. Fixed with invalidateBotContext() on save/mute/cwd-change.
