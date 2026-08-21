@@ -192,8 +192,12 @@ app.whenReady().then(async () => {
     // Full-text search across saved session transcripts (capped scan)
     handle("sessions:search", async (query) => {
       const infos = await host.listSessions();
-      const { searchSessionsOnDisk } = await import("./session-search.js");
-      return searchSessionsOnDisk({ infos, term: query, fsp, maxMatches: 12, maxScan: 60 });
+      const res = await searchSessionsOnDisk({ infos, term: query, fsp, maxMatches: 12, maxScan: 60 });
+      // attach the session's last-modified date for display
+      for (const m of res.matches) {
+        m.modified = infos.find((i) => i.path === m.path)?.modified ?? null;
+      }
+      return res;
     });
 
     handle("fs:list", async (dir) => {

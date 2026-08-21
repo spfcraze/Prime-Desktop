@@ -288,7 +288,7 @@ function transcriptToMarkdown() {
 
 async function exportChat() {
   const res = await api.invoke("chat:export", {
-    filename: `prime-desktop-${state.view}-chat.md`,
+    filename: `prime-desktop-${state.view}-chat-${new Date().toISOString().slice(0, 10)}.md`,
     markdown: transcriptToMarkdown(),
   });
   if (res.ok && res.data) showNotice(`Exported to ${res.data.saved}`);
