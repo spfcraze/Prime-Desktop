@@ -173,6 +173,7 @@ function renderProfileList() {
         <button data-act="del" title="Delete">✕</button>
       </span>`;
     if (p.muted) b.style.opacity = "0.55";
+    if (dmUnread.has(p.id)) b.innerHTML += '<span class="dm-unread" title="New DM reply">●</span>';
     b.addEventListener("click", (e) => {
       const act = e.target?.dataset?.act;
       if (act === "edit") { openProfileModal(p); return; }
@@ -490,6 +491,7 @@ function profileById(id) { return state.profiles.find((p) => p.id === id); }
 
 /* ---------- direct 1:1 bot chats ---------- */
 const dmLogs = new Map();   // pid -> [{role:'user'|'profile', text, images, ts}]
+const dmUnread = new Set(); // pids with replies the user hasn't seen in the DM view
 const dmCtxIdx = new Map(); // pid -> index into dm log already sent
 let dmActivePid = null;     // bot currently processing a DM prompt
 
@@ -511,6 +513,8 @@ function saveDm(pid) {
 async function openBotDm(p) {
   if ((state.roundActive || state.parallelPending.size > 0 || dmActivePid)
       && !confirm("Bots are still working. Open the DM anyway? (running replies will land in their original chat)")) return;
+  dmUnread.delete(p.id);
+  renderProfileList();
   loadDm(p.id);
   state.view = "bot";
   state.activeBotId = p.id;
@@ -649,14 +653,11 @@ function finalizeProfileMessage(pid, message) {
   const p = profileById(pid);
   const live = state.liveProfiles.get(pid);
   state.liveProfiles.delete(pid);
-  if (!live) return;
   const parts = Array.isArray(message?.content) ? message.content : [];
   const text = parts.filter((c) => c.type === "text").map((c) => c.text).join("\n");
   trackUsage(message?.usage, pid, p?.name);
-  live.textEl.innerHTML = text ? md(text) : "<em>(no text reply)</em>";
-  decorateCodeBlocks(live.bubble);
-  addCopyMessageButton(live.bubble, () => live.textEl.innerText);
-  speakText(text);
+  // Always record the reply in its conversation log, even if the user has
+  // switched views and the live bubble no longer exists.
   if (p && text) {
     if (dmActivePid === pid) {
       const log = loadDm(pid);
@@ -667,6 +668,15 @@ function finalizeProfileMessage(pid, message) {
       saveGroupLog();
     }
   }
+  if (state.view !== "bot" || state.activeBotId !== pid) {
+    dmUnread.add(pid);
+    renderProfileList();
+  }
+  if (!live) return;
+  live.textEl.innerHTML = text ? md(text) : "<em>(no text reply)</em>";
+  decorateCodeBlocks(live.bubble);
+  addCopyMessageButton(live.bubble, () => live.textEl.innerText);
+  speakText(text);
   live.el.dataset.searchText = `${p?.name ?? ""} ${text}`;
   scrollBottom(false);
 }

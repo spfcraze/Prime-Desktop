@@ -261,6 +261,13 @@ function transcriptToMarkdown() {
       lines.push(m.role === "user" ? `**You:**` : `**${m.name}:**`);
       lines.push(``, m.text, ``);
     }
+  } else if (state.view === "bot" && typeof loadDm === "function" && state.activeBotId) {
+    const p = profileById(state.activeBotId);
+    lines.push(`## DM with ${p?.name ?? state.activeBotId}`, ``);
+    for (const m of loadDm(state.activeBotId)) {
+      lines.push(m.role === "user" ? `**You:**` : `**${p?.name ?? "bot"}:**`);
+      lines.push(``, m.text, ``);
+    }
   } else {
     lines.push(`## Session`, ``);
     for (const m of state.mainMessages ?? []) {

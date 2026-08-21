@@ -283,6 +283,28 @@ export async function runDebugHooks(win) {
         );
         console.log("[prime-desktop] amnesia dump:", JSON.stringify(amnDump));
 
+        // Verify DM unread badge.
+        const unDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            const p = state.profiles[0];
+            openBotDm(p);
+            const cleared = !dmUnread.has(p.id);
+            setView("group"); // leave the DM — user is elsewhere
+            // simulate an incoming DM reply finalization while away
+            const savedView = state.view;
+            state.view = "main";
+            dmActivePid = p.id;
+            finalizeProfileMessage(p.id, { content: [{ type: "text", text: "unread test" }], usage: null });
+            state.view = savedView;
+            const marked = dmUnread.has(p.id);
+            const dotShown = document.querySelector("#profile-list .dm-unread") !== null;
+            dmUnread.delete(p.id);
+            renderProfileList();
+            return { cleared, marked, dotShown };
+          })()
+        `);
+        console.log("[prime-desktop] un dump:", JSON.stringify(unDump));
+
         // Verify concurrent-round guard.
         const cgDump = await win.webContents.executeJavaScript(`
           (async () => {
