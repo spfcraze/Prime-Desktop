@@ -25,11 +25,18 @@
 8. [ ] Bot "handoff" action: send a bot's last reply as the next bot's prompt in one click
 9. [ ] Keyboard shortcut cheat-sheet overlay (? key or Ctrl+/)
 10. [x] 2026-08-21 @all alias in mentions + recent-files quick switcher in palette
-+   [ ] Per-bot mute (excluded from @all and parallel fan-out)
++   [x] 2026-08-21 Per-bot mute (excluded from @all and parallel fan-out)
++   [x] 2026-08-21 Self-healing retry button on error notes (arxiv-inspired)
++   [x] 2026-08-21 Fan-out synthesis pass (✦ toggle): after parallel bots finish, a non-participant bot compares/merges results — verified live
++   [x] 2026-08-21 Installers rebuilt after each batch (AppImage+deb)
 11. [ ] Recent-files quick switcher in palette (last 10 opened previews)
-12. [ ] Light theme toggle (persisted)
+12. [x] 2026-08-21 Light theme toggle (persisted)
 13. [ ] i18n-ready strings extraction (low priority)
 14. [ ] Real embedded terminal via node-pty + xterm.js (needs native rebuild against Electron ABI; attempt only with time buffer, fallback = existing shell tab)
+15. [ ] Bot review loop: after a handoff chain, offer a closing summary post from the original requester
+16. [ ] Session-level cost report on export (tokens/cost per participant)
+17. [ ] Window title shows session name + streaming state
+18. [ ] Zoom controls (Ctrl+= / Ctrl+- / Ctrl+0)
 
 ## Done
 - [x] 2026-08-21 Parallel fan-out, worktree isolation, dock (files/preview/shell), palette, search, usage, TTS, image attachments, export, packaging (AppImage+deb verified)

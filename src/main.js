@@ -269,6 +269,12 @@ app.whenReady().then(async () => {
         `);
         console.log("[prime-desktop] diff dump:", JSON.stringify(diffDump));
 
+        // Dump last group log entries.
+        const logDump = await win.webContents.executeJavaScript(
+          `JSON.parse(localStorage.getItem("pd_group_log_v1") ?? "[]").slice(-1).map((m) => ({ n: m.name ?? "user", t: (m.text ?? "").slice(0, 300) }))`
+        );
+        console.log("[prime-desktop] logtail:", JSON.stringify(logDump, null, 1));
+
         // Verify mute toggle.
         const muteDump = await win.webContents.executeJavaScript(`
           (async () => {
@@ -418,9 +424,11 @@ app.whenReady().then(async () => {
           const groupMsg = process.env.PRIME_DESKTOP_GROUP_MSG
             ?? "@Architect @Coder Introduce yourself in one short sentence.";
           const fanout = process.env.PRIME_DESKTOP_FANOUT === "parallel";
+          const synth = process.env.PRIME_DESKTOP_SYNTH === "1";
           await win.webContents.executeJavaScript(`
             setView("group");
             ${fanout ? 'document.getElementById("fanout-toggle").click();' : ""}
+            ${synth ? 'document.getElementById("synth-toggle").click();' : ""}
             document.getElementById("input").value = ${JSON.stringify(groupMsg)};
             sendPrompt();
             "group-started"
@@ -436,7 +444,8 @@ app.whenReady().then(async () => {
             logLen = await win.webContents.executeJavaScript(
               `JSON.parse(localStorage.getItem("pd_group_log_v1") ?? "[]").length`
             );
-            if (logLen >= baseLen + 3) break;
+            const need = baseLen + (process.env.PRIME_DESKTOP_SYNTH === "1" ? 4 : 3);
+            if (logLen >= need) break;
           }
           console.log("[prime-desktop] group log length after wait:", logLen);
           const log = await win.webContents.executeJavaScript(

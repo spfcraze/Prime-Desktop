@@ -22,6 +22,8 @@ const state = {
   view: "main",          // "main" | "group"
   mainMessages: [],      // cached main-session messages for view switching
   fanout: "round",       // "round" | "parallel"
+  synthesis: false,      // auto synthesis pass after parallel fan-out
+  fanoutStartIdx: 0,     // groupLog index where the current fan-out began
   parallelPending: new Set(), // profile ids still working in parallel mode
   usage: { input: 0, output: 0, cost: 0, requests: 0 },
   tts: false,
@@ -573,6 +575,7 @@ function setView(view) {
   state.view = view;
   $("group-toggle").classList.toggle("active", view === "group");
   $("fanout-toggle").classList.toggle("hidden", view !== "group");
+  $("synth-toggle").classList.toggle("hidden", view !== "group" || state.fanout !== "parallel");
   if (view === "group") {
     tInner.innerHTML = "";
     state.liveAssistant = null;
@@ -761,6 +764,7 @@ async function sendPrompt() {
   state.parallelPending.clear();
   if (state.view === "group" && state.fanout === "parallel") {
     // Orca-style fan-out: every mentioned bot works simultaneously.
+    state.fanoutStartIdx = groupLog.length; // replies after this are this round's
     state.parallelPending = new Set(mentions);
     state.roundActive = true;
     setStreaming(true);
@@ -864,6 +868,27 @@ function chooseHandoffTarget(source, live) {
   document.body.appendChild(menu);
   const dismiss = (e) => { if (!menu.contains(e.target)) { menu.remove(); document.removeEventListener("mousedown", dismiss); } };
   setTimeout(() => document.addEventListener("mousedown", dismiss), 0);
+}
+
+async function runSynthesis() {
+  const replies = groupLog.slice(state.fanoutStartIdx ?? 0).filter((m) => m.role === "profile");
+  const participantIds = replies.map((r) => r.profileId);
+  const synth = state.profiles.find((p) => !p.muted && !participantIds.includes(p.id))
+    ?? state.profiles.find((p) => !p.muted);
+  if (!synth || !replies.length) { state.roundActive = false; setStreaming(false); return; }
+  addSystemNote(`✦ @${synth.name} is synthesizing the fan-out results…`);
+  state.activeProfileId = synth.id;
+  state.roundActive = true;
+  setStreaming(true);
+  const body = replies.map((r) => `[${r.name}] replied:\n${r.text}`).join("\n\n");
+  const prompt = `Several bots just worked IN PARALLEL on the user's request. Their independent results follow.\n\n${body}\n\nYou are "${synth.name}". Compare the results: note agreements, conflicts, and mistakes, then give one merged, actionable recommendation. Be concise.`;
+  const res = await api.invoke("profile:prompt", synth.id, prompt);
+  if (!res.ok) {
+    showNotice(`@${synth.name}: ${res.error}`, true);
+    state.roundActive = false;
+    state.activeProfileId = null;
+    setStreaming(false);
+  }
 }
 
 async function toggleMute(p) {
@@ -1122,6 +1147,7 @@ function handleProfileEvent(pid, event) {
         state.parallelPending.delete(pid);
         if (!document.hasFocus() && p2) notifyDone(`@${p2.name} finished`, `${p2.name} completed its part of the fan-out.`);
         if (state.parallelPending.size === 0 && state.roundQueue.length === 0) {
+          if (state.synthesis) { runSynthesis(); return; }
           state.roundActive = false;
           setStreaming(false);
         }
@@ -1601,6 +1627,18 @@ $("fanout-toggle").addEventListener("click", () => {
   state.fanout = state.fanout === "round" ? "parallel" : "round";
   $("fanout-toggle").textContent = state.fanout === "parallel" ? "⇉ Parallel" : "↻ Round";
   $("fanout-toggle").classList.toggle("active", state.fanout === "parallel");
+  $("synth-toggle").classList.toggle("hidden", !state.view || state.view !== "group" || state.fanout !== "parallel");
+});
+
+let synthOn = false;
+try { synthOn = localStorage.getItem("pd_synth") === "1"; } catch {}
+$("synth-toggle").classList.toggle("active", synthOn);
+state.synthesis = synthOn;
+$("synth-toggle").addEventListener("click", () => {
+  synthOn = !synthOn;
+  state.synthesis = synthOn;
+  $("synth-toggle").classList.toggle("active", synthOn);
+  try { localStorage.setItem("pd_synth", synthOn ? "1" : "0"); } catch {}
 });
 
 /* ================= shortcut cheat-sheet ================= */
