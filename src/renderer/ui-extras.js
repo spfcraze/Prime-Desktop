@@ -243,6 +243,22 @@ $("palette-input").addEventListener("input", (e) => {
         });
         if (paletteFiltered.length >= 6) break;
       }
+      // DM histories also live outside session files
+      if (typeof dmLogs !== "undefined") {
+        for (const [pid, log] of dmLogs) {
+          if (paletteFiltered.length >= 12) break;
+          const p = profileById(pid);
+          for (let i = log.length - 1; i >= 0; i--) {
+            const m = log[i];
+            const hay = m.text.toLowerCase();
+            if (!hay.includes(needle)) continue;
+            const idx2 = hay.indexOf(needle);
+            const snippet = `${m.role === "user" ? "you" : p?.name ?? "bot"}: ${m.text.slice(Math.max(0, idx2 - 40), idx2 + 100)}`;
+            addResult("💬", `DM with ${p?.name ?? pid}`, snippet, async () => { openBotDm(p); });
+            break; // first match per DM
+          }
+        }
+      }
       if (!paletteFiltered.length) list.innerHTML = '<div class="palette-empty">no transcript matches</div>';
     }, 300);
     return;

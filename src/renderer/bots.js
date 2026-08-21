@@ -651,6 +651,19 @@ function ensureProfileAssistant(p) {
   handoff.addEventListener("click", () => chooseHandoffTarget(p, live));
   badge.appendChild(handoff);
   if (state.view === "bot" && state.activeBotId === p.id) {
+    const reset = document.createElement("button");
+    reset.className = "handoff-btn";
+    reset.title = "Reset this bot's session memory (history is kept; context replays from recent chat)";
+    reset.textContent = "🧠 reset";
+    reset.addEventListener("click", async () => {
+      if (!confirm(`Reset @${p.name}'s session memory? The DM history stays; the bot starts with a fresh brain.`)) return;
+      const res = await api.invoke("profile:reset", p.id);
+      if (!res.ok) { showNotice(res.error, true); return; }
+      invalidateBotContext(p.id);
+      showNotice(`@${p.name}: session memory reset`);
+      setTimeout(hideNotice, 5000);
+    });
+    badge.appendChild(reset);
     const cont = document.createElement("button");
     cont.className = "handoff-btn";
     cont.title = "Ask this bot to continue its previous task";

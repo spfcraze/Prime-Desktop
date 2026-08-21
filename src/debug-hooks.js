@@ -234,6 +234,22 @@ export async function runDebugHooks(win) {
         `);
         console.log("[prime-desktop] sc dump:", JSON.stringify(scDump));
 
+        // Verify DM histories in find: results + reset button.
+        const dmFindDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            setView("group");
+            openPalette();
+            document.getElementById("palette-input").value = "find: DM_OK";
+            document.getElementById("palette-input").dispatchEvent(new Event("input"));
+            await new Promise((r) => setTimeout(r, 1500));
+            const items = [...document.querySelectorAll("#palette-list .palette-item")].map((x) => x.textContent.slice(0, 40));
+            closePalette();
+            const resetBtns = [...document.querySelectorAll(".msg-profile .handoff-btn")].filter((x) => x.textContent.includes("reset")).length;
+            return { items, resetBtns };
+          })()
+        `);
+        console.log("[prime-desktop] dmf dump:", JSON.stringify(dmFindDump));
+
         // Verify group chat appears in find: results.
         const gfDump = await win.webContents.executeJavaScript(`
           (async () => {
@@ -324,6 +340,17 @@ export async function runDebugHooks(win) {
           })()
         `);
         console.log("[prime-desktop] un dump:", JSON.stringify(unDump));
+
+        // Clean leaked DM-test entries from the group log.
+        const clDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            const before = groupLog.length;
+            const kept = groupLog.filter((m) => !(m.text ?? "").includes("DM_OK"));
+            if (kept.length !== before) { groupLog.length = 0; groupLog.push(...kept); saveGroupLog(); }
+            return { before, after: groupLog.length };
+          })()
+        `);
+        console.log("[prime-desktop] cleanup dump:", JSON.stringify(clDump));
 
         // Verify concurrent-round guard.
         const cgDump = await win.webContents.executeJavaScript(`
