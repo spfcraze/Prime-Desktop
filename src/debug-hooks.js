@@ -283,6 +283,26 @@ export async function runDebugHooks(win) {
         );
         console.log("[prime-desktop] amnesia dump:", JSON.stringify(amnDump));
 
+        // Verify clone + continue button.
+        const ccDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            setView("group");
+            const before = state.profiles.length;
+            const coder = state.profiles.find((x) => x.name === "Coder");
+            await cloneBot(coder);
+            await new Promise((r) => setTimeout(r, 400));
+            const after = state.profiles.length;
+            const copy = state.profiles.find((x) => x.name === "Coder copy");
+            // clean up the clone
+            if (copy) { await api.invoke("profiles:delete", copy.id); refreshProfiles(); }
+            await new Promise((r) => setTimeout(r, 300));
+            setView("group");
+            const contBtns = document.querySelectorAll(".msg-profile .handoff-btn").length;
+            return { before, after, cloned: after === before + 1, contBtns };
+          })()
+        `);
+        console.log("[prime-desktop] cc dump:", JSON.stringify(ccDump));
+
         // Verify DM unread badge.
         const unDump = await win.webContents.executeJavaScript(`
           (async () => {

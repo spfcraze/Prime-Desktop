@@ -167,6 +167,7 @@ function renderProfileList() {
       <span class="pf-model">${esc(p.modelLabel ?? "")}</span>
       <span class="pf-actions">
         <button data-act="dm" title="Open a private 1:1 chat with this bot">💬</button>
+        <button data-act="clone" title="Clone this bot">⧉</button>
         ${p.worktree ? '<button data-act="merge" title="Merge worktree changes into the main working tree">⇩</button>' : ""}
         <button data-act="mute" title="${p.muted ? "Unmute bot (include in @all / parallel)" : "Mute bot (excluded from @all / parallel)"}">${p.muted ? "🔇" : "🔊"}</button>
         <button data-act="edit" title="Edit">✎</button>
@@ -181,6 +182,7 @@ function renderProfileList() {
       if (act === "merge") { showWorktreeMenu(p, e); return; }
       if (act === "mute") { toggleMute(p); return; }
       if (act === "dm") { openBotDm(p); return; }
+      if (act === "clone") { cloneBot(p); return; }
       mentionProfile(p);
     });
     list.appendChild(b);
@@ -253,6 +255,17 @@ async function runSynthesis() {
     state.activeProfileId = null;
     setStreaming(false);
   }
+}
+
+async function cloneBot(p) {
+  const res = await api.invoke("profiles:save", {
+    ...p, id: crypto.randomUUID(), name: `${p.name} copy`,
+    worktree: false, muted: false,
+  });
+  if (!res.ok) { showNotice(res.error, true); return; }
+  showNotice(`Cloned to @${res.data.name}`);
+  setTimeout(hideNotice, 4000);
+  refreshProfiles();
 }
 
 async function toggleMute(p) {
@@ -637,6 +650,22 @@ function ensureProfileAssistant(p) {
   handoff.textContent = "➦ hand off";
   handoff.addEventListener("click", () => chooseHandoffTarget(p, live));
   badge.appendChild(handoff);
+  if (state.view === "bot" && state.activeBotId === p.id) {
+    const cont = document.createElement("button");
+    cont.className = "handoff-btn";
+    cont.title = "Ask this bot to continue its previous task";
+    cont.textContent = "↻ continue";
+    cont.addEventListener("click", () => {
+      if (dmActivePid) { showNotice(`@${p.name} is still working.`, true); return; }
+      dmActivePid = p.id;
+      setStreaming(true);
+      api.invoke("profile:prompt", p.id, "Continue your previous task from where you left off.")
+        .then((res) => {
+          if (!res.ok) { showNotice(`@${p.name}: ${res.error}`, true); dmActivePid = null; setStreaming(false); }
+        });
+    });
+    badge.appendChild(cont);
+  }
   const b = document.createElement("div");
   b.className = "bubble";
   const textEl = document.createElement("div");
