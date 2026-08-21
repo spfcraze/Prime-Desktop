@@ -114,6 +114,19 @@ export async function runDebugHooks(win) {
         `);
         console.log("[prime-desktop] fe dump:", JSON.stringify(feDump));
 
+        // Verify usage-by-id keying feeds the badge tooltip.
+        const usDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            setView("group");
+            trackUsage({ input: 1234, output: 56, cost: { total: 0.0123 } }, "demo-architect", "Architect");
+            const badge = document.querySelector(".msg-profile .pf-badge");
+            const title = badge ? badge.title : "";
+            setView("main");
+            return { tooltipHasUsage: title.includes("1234") && title.includes("0.0123"), title };
+          })()
+        `);
+        console.log("[prime-desktop] us dump:", JSON.stringify(usDump));
+
         // Verify new-chat label + badge tooltip.
         const lblDump = await win.webContents.executeJavaScript(`
           (async () => {

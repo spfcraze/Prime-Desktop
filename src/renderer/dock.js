@@ -249,8 +249,9 @@ function transcriptToMarkdown() {
   if (state.usageBySpeaker.size) {
     lines.push(`## Token usage by participant`, ``, `| participant | input | output | cost | responses |`, `|---|---|---|---|---|`);
     const fmt = (n) => n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(n);
-    for (const [name, s] of state.usageBySpeaker) {
-      lines.push(`| ${name} | ${fmt(s.input)} | ${fmt(s.output)} | $${s.cost.toFixed(4)} | ${s.requests} |`);
+    for (const [sid, s] of state.usageBySpeaker) {
+      const label = sid === "assistant" ? "assistant" : (profileById(sid)?.name ?? sid);
+      lines.push(`| ${label} | ${fmt(s.input)} | ${fmt(s.output)} | $${s.cost.toFixed(4)} | ${s.requests} |`);
     }
     lines.push(``);
   }

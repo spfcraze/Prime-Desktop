@@ -448,13 +448,8 @@ function ensureProfileAssistant(p) {
   const badge = document.createElement("div");
   badge.className = "pf-badge";
   badge.innerHTML = `<span class="pf-dot" style="background:${p.color}"></span>${esc((p.emoji ?? "") + " " + p.name)}`;
-  const usage = state.usageBySpeaker.get(p.id);
-  badge.title = [
-    p.modelLabel ? `model: ${p.modelLabel}` : null,
-    `thinking: ${p.thinking ?? "medium"}`,
-    p.worktree ? "own git worktree" : null,
-    usage ? `this session: ↑${usage.input} ↓${usage.output} tokens · $${usage.cost.toFixed(4)} (${usage.requests} replies)` : null,
-  ].filter(Boolean).join(" · ");
+  badge.dataset.pid = p.id;
+  badge.title = badgeTitleFor(p);
   const handoff = document.createElement("button");
   handoff.className = "handoff-btn";
   handoff.title = "Hand this reply to another bot to continue the work";
@@ -480,7 +475,7 @@ function finalizeProfileMessage(pid, message) {
   if (!live) return;
   const parts = Array.isArray(message?.content) ? message.content : [];
   const text = parts.filter((c) => c.type === "text").map((c) => c.text).join("\n");
-  trackUsage(message?.usage, p?.name ?? pid);
+  trackUsage(message?.usage, pid, p?.name);
   live.textEl.innerHTML = text ? md(text) : "<em>(no text reply)</em>";
   decorateCodeBlocks(live.bubble);
   addCopyMessageButton(live.bubble, () => live.textEl.innerText);
@@ -554,6 +549,23 @@ function handleProfileEvent(pid, event) {
       break;
     }
   }
+}
+
+function badgeTitleFor(p) {
+  const usage = state.usageBySpeaker.get(p.id);
+  return [
+    p.modelLabel ? `model: ${p.modelLabel}` : null,
+    `thinking: ${p.thinking ?? "medium"}`,
+    p.worktree ? "own git worktree" : null,
+    usage ? `this session: ↑${usage.input} ↓${usage.output} tokens · $${usage.cost.toFixed(4)} (${usage.requests} replies)` : null,
+  ].filter(Boolean).join(" · ");
+}
+
+function refreshBadgeTitles() {
+  document.querySelectorAll(".msg-profile .pf-badge[data-pid]").forEach((badge) => {
+    const p = profileById(badge.dataset.pid);
+    if (p) badge.title = badgeTitleFor(p);
+  });
 }
 
 function upsertToolCardIn(live, toolCallId, toolName, mutate) {

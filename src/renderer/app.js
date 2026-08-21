@@ -26,7 +26,8 @@ const state = {
   fanoutStartIdx: 0,     // groupLog index where the current fan-out began
   parallelPending: new Set(), // profile ids still working in parallel mode
   usage: { input: 0, output: 0, cost: 0, requests: 0 },
-  usageBySpeaker: new Map(), // name -> {input, output, cost, requests}
+  usageBySpeaker: new Map(),       // speakerId -> {input, output, cost, requests}
+  usageBySpeakerLabels: new Map(), // speakerId -> display label
   tts: false,
   dockTab: "files",
   attachments: [],     // { name, dataUrl } pending composer images
@@ -144,21 +145,23 @@ function renderLiveText(la) {
   scrollBottom(false);
 }
 
-function trackUsage(usage, speaker) {
+function trackUsage(usage, speakerId, speakerLabel) {
   if (!usage) return;
   state.usage.input += usage.input ?? 0;
   state.usage.output += usage.output ?? 0;
   state.usage.cost += usage.cost?.total ?? 0;
   state.usage.requests += 1;
-  if (speaker) {
-    const s = state.usageBySpeaker.get(speaker) ?? { input: 0, output: 0, cost: 0, requests: 0 };
+  if (speakerId) {
+    const s = state.usageBySpeaker.get(speakerId) ?? { input: 0, output: 0, cost: 0, requests: 0 };
     s.input += usage.input ?? 0;
     s.output += usage.output ?? 0;
     s.cost += usage.cost?.total ?? 0;
     s.requests += 1;
-    state.usageBySpeaker.set(speaker, s);
+    state.usageBySpeaker.set(speakerId, s);
+    if (speakerLabel) state.usageBySpeakerLabels.set(speakerId, speakerLabel);
   }
   renderUsage();
+  if (typeof refreshBadgeTitles === "function") refreshBadgeTitles();
 }
 
 function renderUsage() {
@@ -245,7 +248,7 @@ function finalizeAssistant(message) {
   const la = state.liveAssistant;
   state.liveAssistant = null;
   if (!la) return;
-  trackUsage(message?.usage, "assistant");
+  trackUsage(message?.usage, "assistant", "assistant");
   // Re-render authoritatively from the finalized message.
   const parts = Array.isArray(message?.content) ? message.content : [];
   const thinkParts = parts.filter((p) => p.type === "thinking");
