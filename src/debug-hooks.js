@@ -155,6 +155,18 @@ export async function runDebugHooks(win) {
         `);
         console.log("[prime-desktop] lbl dump:", JSON.stringify(lblDump));
 
+        // Verify worktree action menu.
+        const wtDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            const p = state.profiles.find((x) => x.worktree) ?? state.profiles[0];
+            showWorktreeMenu(p, null);
+            const labels = [...document.querySelectorAll(".mention-menu .mention-item")].map((x) => x.textContent);
+            document.querySelectorAll(".mention-menu").forEach((m) => m.remove());
+            return { labels };
+          })()
+        `);
+        console.log("[prime-desktop] wt dump:", JSON.stringify(wtDump));
+
         // Verify bot template gallery.
         const tplDump = await win.webContents.executeJavaScript(`
           (async () => {

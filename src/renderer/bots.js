@@ -177,7 +177,7 @@ function renderProfileList() {
       const act = e.target?.dataset?.act;
       if (act === "edit") { openProfileModal(p); return; }
       if (act === "del") { deleteProfile(p); return; }
-      if (act === "merge") { mergeWorktree(p); return; }
+      if (act === "merge") { showWorktreeMenu(p, e); return; }
       if (act === "mute") { toggleMute(p); return; }
       if (act === "dm") { openBotDm(p); return; }
       mentionProfile(p);
@@ -258,6 +258,55 @@ async function toggleMute(p) {
   if (!res.ok) { showNotice(res.error, true); return; }
   invalidateBotContext(p.id);
   refreshProfiles();
+}
+
+function showWorktreeMenu(p, anchorEvent) {
+  const menu = document.createElement("div");
+  menu.className = "mention-menu";
+  menu.style.left = "50%"; menu.style.transform = "translateX(-50%)";
+  menu.style.top = "40%"; menu.style.bottom = "auto";
+  const items = [
+    ["🔍 Review diff", async () => {
+      const res = await api.invoke("profile:worktree:diff", p.id);
+      if (!res.ok) { showNotice(res.error, true); return; }
+      toggleDock(true);
+      document.querySelector('.dock-tab[data-tab="preview"]').click();
+      $("preview-title").textContent = `@${p.name} worktree diff`;
+      $("preview-content").innerHTML = "";
+      const pre = document.createElement("pre");
+      pre.textContent = res.data || "(no changes)";
+      $("preview-content").appendChild(pre);
+    }],
+    ["⇩ Merge into main", () => mergeWorktree(p)],
+    ["📊 Show changed files", async () => {
+      const res = await api.invoke("profile:worktree:status", p.id);
+      if (!res.ok) { showNotice(res.error, true); return; }
+      const changes = res.data.changes ?? [];
+      showNotice(changes.length ? `@${p.name} changed: ${changes.join(", ")}` : `@${p.name}: worktree is clean`);
+      setTimeout(hideNotice, 8000);
+    }],
+    ["🗑 Remove worktree", async () => {
+      if (!confirm(`Remove @${p.name}'s worktree and branch? Unmerged changes are lost.`)) return;
+      const res = await api.invoke("profile:worktree:remove", p.id);
+      if (!res.ok) { showNotice(res.error, true); return; }
+      showNotice(`@${p.name}: worktree removed`);
+    }],
+  ];
+  for (const [label, fn] of items) {
+    const b = document.createElement("button");
+    b.className = "mention-item";
+    b.textContent = label;
+    b.addEventListener("mousedown", (e) => { e.preventDefault(); menu.remove(); fn(); });
+    menu.appendChild(b);
+  }
+  const cancel = document.createElement("button");
+  cancel.className = "mention-item";
+  cancel.textContent = "Cancel";
+  cancel.addEventListener("mousedown", (e) => { e.preventDefault(); menu.remove(); });
+  menu.appendChild(cancel);
+  document.body.appendChild(menu);
+  const dismiss = (e) => { if (!menu.contains(e.target)) { menu.remove(); document.removeEventListener("mousedown", dismiss); } };
+  setTimeout(() => document.addEventListener("mousedown", dismiss), 0);
 }
 
 async function mergeWorktree(p) {
@@ -391,9 +440,11 @@ function showMentionMenu() {
   mentionState.matches.forEach((p, idx) => {
     const b = document.createElement("button");
     b.className = "mention-item" + (idx === mentionState.sel ? " sel" : "");
+    const personaShort = (p.persona ?? "").replace(/\s+/g, " ").slice(0, 70);
     b.innerHTML = `<span class="pf-dot" style="background:${p.color}"></span>
       <span>${esc((p.emoji ?? "") + " " + p.name)}</span>
-      <span class="pf-model">${esc(p.modelLabel ?? "")}</span>`;
+      <span class="pf-model">${esc(p.modelLabel ?? "")}</span>` +
+      (personaShort ? `<div class="find-snippet">${esc(personaShort)}</div>` : "");
     b.addEventListener("mousedown", (e) => {
       e.preventDefault();
       completeMention(p);

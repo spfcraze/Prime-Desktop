@@ -563,3 +563,7 @@ body.light #transcript .tool-card { background: #fafafc; }
 .session-empty { color: var(--text-faint); font-size: 12px; padding: 8px 10px; }
 
 .palette-item .find-snippet { font-size: 11px; color: var(--text-faint); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 420px; }
+
+.mention-item { display: block; }
+.mention-item .pf-dot, .mention-item .pf-model { display: inline-block; vertical-align: middle; }
+.mention-item .find-snippet { margin-top: 3px; }

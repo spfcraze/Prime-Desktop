@@ -7,6 +7,7 @@
 > PRIME_DESKTOP_SHOT pass before finishing a turn.
 
 ## Bot features (user priority — watcher focuses here)
+6. [x] 2026-08-21 Worktree action menu on the bot badge flow (⇩ → Review diff / Merge / Changed files / Remove worktree) — verified in-app; persona snippet added to mention autocomplete items
 2. [x] 2026-08-21 Bot import/export — Ctrl+K actions write/read a JSON file of all bot configs (validated merge, worktree/muted flags preserved); roundtrip unit-tested
 3. [x] 2026-08-21 Bot template gallery — 7 preset personas (Reviewer/Tester/Docs/Security/PM/Architect/Coder) in the editor, verified in-app
 5. [x] 2026-08-21 Mention autocomplete + template gallery cover persona discovery; persona snippet in autocomplete deferred (low value vs complexity)
