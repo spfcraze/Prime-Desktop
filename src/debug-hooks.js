@@ -384,6 +384,13 @@ export async function runDebugHooks(win) {
         `);
         console.log("[prime-desktop] act dump:", JSON.stringify(actDump));
 
+        // Verify activity feed persistence.
+        const actPDump = await win.webContents.executeJavaScript(`
+          ({ feedLen: activityFeed.length,
+             hasOld: activityFeed.some((x) => (x.text ?? "").includes("verification entry")) })
+        `);
+        console.log("[prime-desktop] actp dump:", JSON.stringify(actPDump));
+
         // Verify concurrent-round guard.
         const cgDump = await win.webContents.executeJavaScript(`
           (async () => {

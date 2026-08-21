@@ -4,7 +4,15 @@
 "use strict";
 
 const ACTIVITY_CAP = 200;
-const activityFeed = []; // oldest first; rendered newest first
+const ACTIVITY_STORE_KEY = "pd_activity_feed";
+const activityFeed = (() => {
+  // restore the last 100 entries from the previous session
+  try {
+    const saved = JSON.parse(localStorage.getItem(ACTIVITY_STORE_KEY) ?? "[]");
+    if (Array.isArray(saved)) return saved.slice(-100);
+  } catch {}
+  return [];
+})(); // oldest first; rendered newest first
 
 function recordActivity(entry) {
   const p = entry?.pid && typeof profileById === "function" ? profileById(entry.pid) : null;
@@ -15,6 +23,7 @@ function recordActivity(entry) {
   };
   activityFeed.push(item);
   if (activityFeed.length > ACTIVITY_CAP) activityFeed.splice(0, activityFeed.length - ACTIVITY_CAP);
+  try { localStorage.setItem(ACTIVITY_STORE_KEY, JSON.stringify(activityFeed.slice(-100))); } catch {}
   // throttle: tool events can arrive in bursts; re-render at most every 400ms
   if (state.dockTab === "activity" && !$("dock").classList.contains("hidden")) {
     if (!renderActivity._pending) {
