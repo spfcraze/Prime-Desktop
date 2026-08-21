@@ -619,7 +619,8 @@ async function refreshSessions() {
     if (!query) return true;
     return (s.firstMessage ?? "").toLowerCase().includes(query)
       || (s.name ?? "").toLowerCase().includes(query)
-      || (s.cwd ?? "").toLowerCase().includes(query);
+      || (s.cwd ?? "").toLowerCase().includes(query)
+      || (s.id ?? "").toLowerCase().includes(query);
   });
   const sorted = pool.sort((a, b) =>
     (pinned.has(b.path) ? 1 : 0) - (pinned.has(a.path) ? 1 : 0));

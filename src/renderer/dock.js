@@ -216,6 +216,7 @@ async function runShellCommand() {
   const command = $("shell-input").value.trim();
   if (!command || shellRunning) return;
   shellHistory.push(command);
+  if (shellHistory.length > 100) shellHistory.shift();
   shellHistIdx = shellHistory.length;
   $("shell-input").value = "";
   const res = await api.invoke("cmd:run", command);

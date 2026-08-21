@@ -43,7 +43,9 @@
         "deb"
       ],
       "category": "Development",
-      "maintainer": "prime-desktop contributors <prime-desktop@localhost>"
+      "maintainer": "prime-desktop contributors <prime-desktop@localhost>",
+      "desktopName": "prime-desktop.desktop",
+      "syncDesktopName": true
     },
     "win": {
       "target": [
