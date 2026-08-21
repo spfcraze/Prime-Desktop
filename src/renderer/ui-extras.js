@@ -186,21 +186,37 @@ $("palette-input").addEventListener("input", (e) => {
       if (term.length < 2) { renderPalette(""); return; }
       const list = $("palette-list");
       list.innerHTML = '<div class="palette-empty">searching transcripts…</div>';
+      const addResult = (icon, title, snippet, run) => {
+        const b = document.createElement("button");
+        b.className = "palette-item";
+        b.innerHTML = `<span>${icon} ${esc(title)}</span>`;
+        b.addEventListener("click", () => { closePalette(); run(); });
+        const tip = document.createElement("div");
+        tip.className = "find-snippet";
+        tip.textContent = snippet;
+        b.appendChild(tip);
+        list.appendChild(b);
+        paletteFiltered.push({ title, run });
+      };
       const res = await api.invoke("sessions:search", term);
       paletteFiltered = [];
       list.innerHTML = "";
       if (!res.ok) { list.innerHTML = `<div class="palette-empty">${esc(res.error)}</div>`; return; }
       for (const m of res.data.matches ?? []) {
-        const b = document.createElement("button");
-        b.className = "palette-item";
-        b.innerHTML = `<span>📄 ${esc(m.title)}</span>`;
-        b.addEventListener("click", () => { closePalette(); openSession(m.path); });
-        const tip = document.createElement("div");
-        tip.className = "find-snippet";
-        tip.textContent = m.snippet;
-        b.appendChild(tip);
-        list.appendChild(b);
-        paletteFiltered.push({ title: m.title, run: () => openSession(m.path) });
+        addResult("📄", m.title, m.snippet, () => openSession(m.path));
+      }
+      // group chat history lives outside session files
+      const needle = term.toLowerCase();
+      for (const m of groupLog) {
+        if (paletteFiltered.length >= 12) break;
+        const hay = `${m.name ?? "user"}: ${m.text}`.toLowerCase();
+        if (!hay.includes(needle)) continue;
+        const idx2 = hay.indexOf(needle);
+        const snippet = `${m.name ?? "user"}: ${m.text.slice(Math.max(0, idx2 - 40), idx2 + 100)}`;
+        addResult("💬", `group chat — ${m.name ?? "user"}`, snippet, async () => {
+          if (state.view !== "group") setView("group");
+        });
+        if (paletteFiltered.length >= 6) break;
       }
       if (!paletteFiltered.length) list.innerHTML = '<div class="palette-empty">no transcript matches</div>';
     }, 300);

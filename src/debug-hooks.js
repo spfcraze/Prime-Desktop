@@ -187,6 +187,20 @@ export async function runDebugHooks(win) {
         `);
         console.log("[prime-desktop] sf dump:", JSON.stringify(sfDump));
 
+        // Verify group chat appears in find: results.
+        const gfDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            openPalette();
+            document.getElementById("palette-input").value = "find: hello";
+            document.getElementById("palette-input").dispatchEvent(new Event("input"));
+            await new Promise((r) => setTimeout(r, 2000));
+            const items = [...document.querySelectorAll("#palette-list .palette-item")].map((x) => x.textContent.slice(0, 50));
+            closePalette();
+            return { hasGroup: items.some((t) => t.includes("💬")), total: items.length };
+          })()
+        `);
+        console.log("[prime-desktop] gf dump:", JSON.stringify(gfDump));
+
         // Verify transcript search scans across all cwds.
         const findDump2 = await win.webContents.executeJavaScript(`
           (async () => {
