@@ -87,11 +87,19 @@ async function sendPrompt() {
   state.attachments = [];
   renderAttachments();
   let mentions = parseMentions(text);
-  if (state.view === "group" && mentions.length === 0) {
-    mentions = activeProfiles().map((p) => p.id);
-    if (mentions.length === 0) {
-      showNotice("No bots available to reply. Create one with the + button in the Bots panel.", true);
+  if (state.view === "group") {
+    if ((state.roundActive || state.parallelPending.size > 0) && mentions.length > 0) {
+      showNotice("Bots are still working on the previous message — wait for them to finish or press Stop.", true);
+      input.value = text; // give the text back
+      autoresize();
       return;
+    }
+    if (mentions.length === 0) {
+      mentions = activeProfiles().map((p) => p.id);
+      if (mentions.length === 0) {
+        showNotice("No bots available to reply. Create one with the + button in the Bots panel.", true);
+        return;
+      }
     }
   }
   if (state.view === "main" && mentions.length === 0) {

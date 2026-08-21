@@ -116,6 +116,23 @@ export async function runDebugHooks(win) {
         );
         console.log("[prime-desktop] amnesia dump:", JSON.stringify(amnDump));
 
+        // Verify concurrent-round guard.
+        const cgDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            setView("group");
+            state.roundActive = true;
+            const logBefore = groupLog.length;
+            document.getElementById("input").value = "@Architect second message";
+            await sendPrompt();
+            await new Promise((r) => setTimeout(r, 200));
+            const logAfter = groupLog.length;
+            const textRestored = document.getElementById("input").value.includes("@Architect");
+            state.roundActive = false;
+            return { refused: logAfter === logBefore, textRestored };
+          })()
+        `);
+        console.log("[prime-desktop] cg dump:", JSON.stringify(cgDump));
+
         // Verify empty-group send guard.
         const egDump = await win.webContents.executeJavaScript(`
           (async () => {
