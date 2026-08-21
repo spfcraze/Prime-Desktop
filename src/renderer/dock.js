@@ -268,7 +268,9 @@ function transcriptToMarkdown() {
     const p = profileById(state.activeBotId);
     lines.push(`## DM with ${p?.name ?? state.activeBotId}`, ``);
     for (const m of loadDm(state.activeBotId)) {
-      lines.push(m.role === "user" ? `**You:**` : `**${p?.name ?? "bot"}:**`);
+      const when = m.ts ? new Date(m.ts).toLocaleString() : "";
+      const who = m.role === "user" ? "You" : p?.name ?? "bot";
+      lines.push(`**${who}**${when ? ` _(${when})_` : ""}:`);
       lines.push(``, m.text, ``);
     }
   } else {

@@ -100,6 +100,8 @@ test("helpers: parseMentionsIn order + @all + mute", () => {
   const shadow = [{ id: "d", name: "Dev" }, { id: "do", name: "DevOps" }];
   assert.deepEqual(H.parseMentionsIn("@DevOps ship it", shadow, true), ["do"]);
   assert.deepEqual(H.parseMentionsIn("@Dev ship it", shadow, true), ["d"]);
+  // case-variant duplicates of the same bot collapse to one entry
+  assert.deepEqual(H.parseMentionsIn("@Coder and @CODER", profiles, true), ["c"]);
   assert.deepEqual(H.parseMentionsIn("@all plan it", profiles, true), ["a", "c", "q"]);
   const muted = profiles.map((p) => p.id === "c" ? { ...p, muted: true } : p);
   assert.deepEqual(H.parseMentionsIn("@all plan it", muted, true), ["a", "q"]);
