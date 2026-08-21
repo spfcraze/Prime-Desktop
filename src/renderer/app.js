@@ -32,6 +32,7 @@ const state = {
   attachments: [],     // { name, dataUrl } pending composer images
   recentFiles: [],     // recently previewed paths for the palette
   fileActivity: new Set(), // paths touched by tools this session
+  sessionFresh: true,      // true until each bot has received its post-restart context
 };
 
 const api = window.primeDesktop;

@@ -9,6 +9,10 @@
 ## In progress
 - (none)
 
+## Enhancements (watcher turn)
+- [x] 2026-08-21 Long-term bot memory seeding (arxiv SGMem/MemRouter-inspired): after app restart, a bot's first prompt carries up to 30 messages of group history (12 within a run)
+- [x] 2026-08-21 README feature list completed (welcome, handoff, synthesis, mute, zoom, export shortcut); stale 0.1.0 artifacts removed
+
 ## Bug fixes (watcher turn)
 - [x] 2026-08-21 Bot amnesia after config edit: saving a bot's config rebuilt its session but the context index still marked history as seen — next prompt sent no context. Fixed with invalidateBotContext() on save/mute/cwd-change.
 - [x] 2026-08-21 README now embeds a real screenshot; version bumped to 0.3.0

@@ -42,8 +42,14 @@ config, auth, models, and session history are used as-is.
   see them.
 - **Chat export** — export the current session or group chat as markdown
   (Ctrl+K → "Export chat as markdown").
+- **Group extras** — bot handoff (➦ on any bot reply), per-bot mute (🔇),
+  `@all` alias, fan-out synthesis pass, closing-summary and after-action-review
+  actions
+- **Welcome tour** on first run; pinned sessions; light/dark theme; zoom
+  (Ctrl+=/-/0); copy buttons on messages and code blocks
 - **Keyboard shortcuts** — Ctrl+K palette, Ctrl+F search, Ctrl+N new chat,
-  Ctrl+G group chat, Ctrl+B dock, Esc stop/close.
+  Ctrl+G group chat, Ctrl+B dock, Ctrl+S export, ? cheat-sheet,
+  Esc stop/close
 - Session sidebar — resume any past session, start new chats
 - Model picker (all configured providers) and thinking-level selector
 - Working-directory picker (per-window agent cwd; bots rebuild against it)

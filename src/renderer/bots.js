@@ -382,9 +382,13 @@ function invalidateBotContext(pid) {
 }
 
 function contextForProfile(pid) {
-  const start = lastContextIdx[pid] ?? Math.max(0, groupLog.length - 12);
+  // Fresh sessions (app restart) get a longer memory window so bots keep
+  // long-term continuity; within a run, incremental context suffices.
+  const defaultStart = state.sessionFresh ? Math.max(0, groupLog.length - 30) : Math.max(0, groupLog.length - 12);
+  const start = lastContextIdx[pid] ?? defaultStart;
   const msgs = groupLog.slice(start);
   lastContextIdx[pid] = groupLog.length;
+  if (msgs.length >= 12) state.sessionFresh = false; // long seed delivered
   if (!msgs.length) return "";
   return "Conversation so far in the group chat:\n" +
     msgs.map((m) => m.role === "user" ? `[user]: ${m.text}` : `[${m.name}]: ${m.text}`).join("\n") +
