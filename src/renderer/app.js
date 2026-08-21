@@ -697,7 +697,7 @@ async function loadMessages() {
   const res = await api.invoke("messages:get");
   if (res.ok) {
     state.mainMessages = res.data ?? [];
-    if (state.view === "main") renderMessages(state.mainMessages);
+    if (state.view === "main") renderMessages(state.mainMessages, RENDER_WINDOW);
   }
 }
 
