@@ -117,6 +117,36 @@ app.whenReady().then(async () => {
     handle("profile:worktree:diff", (id) => profileManager.worktreeDiff(id));
     handle("profile:worktree:remove", (id) => { profileManager.removeWorktree(id); return { removed: true }; });
 
+    // Full-text search across saved session transcripts (capped scan)
+    handle("sessions:search", async (query) => {
+      const term = String(query ?? "").trim().toLowerCase();
+      if (term.length < 2) return { matches: [] };
+      const infos = await host.listSessions(); // newest-first metadata
+      const matches = [];
+      let scanned = 0;
+      for (const info of infos) {
+        if (matches.length >= 12 || scanned >= 60) break;
+        try {
+          const abs = confine(info.cwd || DEFAULT_CWD, info.path);
+          const st = await fsp.stat(abs);
+          const len = Math.min(st.size, 400_000);
+          const buf = Buffer.alloc(len);
+          const fh = await fsp.open(abs, "r");
+          await fh.read(buf, 0, len, Math.max(0, st.size - len));
+          await fh.close();
+          const text = buf.toString("utf8").toLowerCase();
+          scanned++;
+          const idx = text.indexOf(term);
+          if (idx === -1) continue;
+          const raw = buf.toString("utf8");
+          const ridx = raw.toLowerCase().indexOf(term);
+          const snippet = raw.slice(Math.max(0, ridx - 80), ridx + 120).replace(/\s+/g, " ");
+          matches.push({ path: info.path, title: info.firstMessage?.slice(0, 70) ?? info.id, snippet });
+        } catch { /* unreadable session: skip */ }
+      }
+      return { matches, scanned };
+    });
+
     handle("fs:list", async (dir) => {
       const cwd = host.getState().cwd;
       const abs = confine(cwd, dir || ".");

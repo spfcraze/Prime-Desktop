@@ -176,7 +176,38 @@ function renderPalette(query) {
   if (!paletteFiltered.length) list.innerHTML = '<div class="palette-empty">No matching commands</div>';
 }
 
-$("palette-input").addEventListener("input", (e) => { paletteSel = 0; renderPalette(e.target.value.trim()); });
+let findTimer = null;
+$("palette-input").addEventListener("input", (e) => {
+  const val = e.target.value;
+  if (val.toLowerCase().startsWith("find:")) {
+    const term = val.slice(5).trim();
+    clearTimeout(findTimer);
+    findTimer = setTimeout(async () => {
+      if (term.length < 2) { renderPalette(""); return; }
+      const list = $("palette-list");
+      list.innerHTML = '<div class="palette-empty">searching transcripts…</div>';
+      const res = await api.invoke("sessions:search", term);
+      paletteFiltered = [];
+      list.innerHTML = "";
+      if (!res.ok) { list.innerHTML = `<div class="palette-empty">${esc(res.error)}</div>`; return; }
+      for (const m of res.data.matches ?? []) {
+        const b = document.createElement("button");
+        b.className = "palette-item";
+        b.innerHTML = `<span>📄 ${esc(m.title)}</span>`;
+        b.addEventListener("click", () => { closePalette(); openSession(m.path); });
+        const tip = document.createElement("div");
+        tip.className = "find-snippet";
+        tip.textContent = m.snippet;
+        b.appendChild(tip);
+        list.appendChild(b);
+        paletteFiltered.push({ title: m.title, run: () => openSession(m.path) });
+      }
+      if (!paletteFiltered.length) list.innerHTML = '<div class="palette-empty">no transcript matches</div>';
+    }, 300);
+    return;
+  }
+  paletteSel = 0; renderPalette(val.trim());
+});
 $("palette-input").addEventListener("keydown", (e) => {
   if (e.key === "ArrowDown") { e.preventDefault(); paletteSel = Math.min(paletteSel + 1, paletteFiltered.length - 1); renderPalette($("palette-input").value.trim()); }
   else if (e.key === "ArrowUp") { e.preventDefault(); paletteSel = Math.max(paletteSel - 1, 0); renderPalette($("palette-input").value.trim()); }

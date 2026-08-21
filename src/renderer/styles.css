@@ -561,3 +561,5 @@ body.light #transcript .tool-card { background: #fafafc; }
 .welcome .welcome-list li { margin-bottom: 6px; }
 
 .session-empty { color: var(--text-faint); font-size: 12px; padding: 8px 10px; }
+
+.palette-item .find-snippet { font-size: 11px; color: var(--text-faint); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 420px; }
