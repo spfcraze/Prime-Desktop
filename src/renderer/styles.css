@@ -586,3 +586,11 @@ body.light #transcript .tool-card { background: #fafafc; }
 .act-text { color: var(--text-dim); overflow-wrap: anywhere; }
 
 .bot-working { color: var(--warn); margin-left: 6px; }
+
+.load-earlier {
+  display: block; margin: 0 auto 12px;
+  background: var(--bg-hover); border: 1px solid var(--accent); color: #cfc8ff;
+  border-radius: 8px; padding: 5px 14px; cursor: pointer; font-size: 12px;
+  font-family: var(--sans);
+}
+.load-earlier:hover { background: var(--accent-soft); }

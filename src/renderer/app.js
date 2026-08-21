@@ -353,11 +353,30 @@ function addSystemNote(text, isError = false) {
 }
 
 /* ---------- full render (session load / open) ---------- */
-function renderMessages(messages) {
+const RENDER_WINDOW = 200;   // messages rendered initially; older load on demand
+let renderWindow = RENDER_WINDOW;
+
+function renderMessages(messages, windowSize) {
+  if (windowSize) renderWindow = windowSize;
+  const all = messages ?? [];
+  const hidden = Math.max(0, all.length - renderWindow);
+  const visible = hidden > 0 ? all.slice(hidden) : all;
   tInner.innerHTML = "";
   state.liveTools.clear();
   state.liveAssistant = null;
-  for (const m of messages ?? []) {
+  if (hidden > 0) {
+    const more = document.createElement("button");
+    more.className = "load-earlier";
+    more.textContent = `↑ Load ${Math.min(hidden, RENDER_WINDOW)} earlier messages (${hidden} hidden)`;
+    more.addEventListener("click", () => {
+      const keepTop = transcript.scrollTop;
+      const oldHeight = transcript.scrollHeight;
+      renderMessages(state.mainMessages ?? all, renderWindow + RENDER_WINDOW);
+      transcript.scrollTop = transcript.scrollHeight - oldHeight + keepTop;
+    });
+    tInner.appendChild(more);
+  }
+  for (const m of visible) {
     if (m.role === "user") {
       const text = Array.isArray(m.content)
         ? m.content.filter((c) => c.type === "text").map((c) => c.text).join("\n")
@@ -376,18 +395,11 @@ function renderMessages(messages) {
       la.thinkText = think; la.text = text; la.thinkOpen = false;
       renderLiveText(la);
       la.think.open = false;
-      finalizeAssistant({ content: parts });
+      finalizeAssistant({ content: parts, usage: m.usage });
       decorateCodeBlocks(tInner);
-      for (const c of calls) {
-        upsertToolCard(c.id ?? Math.random().toString(36).slice(2), c.name ?? "tool", (card) => {
-          card.argEl.textContent = summarizeArgs(c.arguments ?? c.args);
-          card.bodyEl.textContent = "(result not shown)";
-          card.statusEl.textContent = "done";
-          card.statusEl.className = "tool-status done";
-        });
-      }
     }
   }
+  scrollBottom(true);
 }
 
 function summarizeArgs(args) {
