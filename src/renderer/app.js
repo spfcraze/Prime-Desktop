@@ -694,6 +694,7 @@ function setView(view) {
 }
 
 async function openSession(p) {
+  if (p === state.sessionFile) return; // already active — no-op
   if (state.streaming && !confirm("Agent is working. Switch session anyway?")) return;
   if (state.view !== "main") setView("main");
   const res = await api.invoke("session:open", p);

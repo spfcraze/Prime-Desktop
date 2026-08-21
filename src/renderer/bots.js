@@ -584,6 +584,11 @@ function renderGroupLog() {
 }
 
 $("new-chat").addEventListener("click", async () => {
+  if (state.view !== "group" && !state.streaming
+      && (state.mainMessages ?? []).length === 0) {
+    showNotice("Already on a new chat.");
+    return;
+  }
   if (state.view === "group") {
     if (groupLog.length && !confirm("Clear the group chat history?")) return;
     groupLog = [];
@@ -613,13 +618,17 @@ $("stop-btn").addEventListener("click", async () => {
   state.activeProfileId = null;
 });
 $("cwd-chip").addEventListener("click", async () => {
+  const prevCwd = state.cwd;
   const res = await api.invoke("cwd:set");
   if (res.ok && res.data) {
+    const same = res.data.cwd === prevCwd;
     applyState(res.data);
     await loadMessages();
-    for (const p of state.profiles) invalidateBotContext(p.id);
-    loadedDirs.clear();
-    refreshDock();
+    if (!same) {
+      for (const p of state.profiles) invalidateBotContext(p.id);
+      loadedDirs.clear();
+      refreshDock();
+    }
   }
 });
 $("compact-btn").addEventListener("click", async () => {
