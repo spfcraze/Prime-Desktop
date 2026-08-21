@@ -30,6 +30,9 @@
 - [x] 2026-08-21 README now embeds a real screenshot; version bumped to 0.3.0
 
 ## Code health (watcher turn)
+- [x] 2026-08-21 Regression harness hardening: renderer uncaught errors are collected and reported in every run (currently [])
+- [x] 2026-08-21 Group-context replay capped at ~8000 chars (older context truncated marker) to bound prompt size
+- [x] 2026-08-21 README screenshot refreshed to the group-chat view (bots + badges + handoff)
 - [x] 2026-08-21 Remote-input payload tests (click pair coords/button/count, per-char text events) — 26 tests total
 - [x] 2026-08-21 Bot badge tooltip now includes per-bot session usage (tokens/cost/replies)
 - [x] 2026-08-21 New-chat button label switches to "Clear group chat" in group view

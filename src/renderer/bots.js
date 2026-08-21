@@ -415,9 +415,10 @@ function contextForProfile(pid) {
   lastContextIdx[pid] = groupLog.length;
   if (msgs.length >= 12) state.sessionFresh = false; // long seed delivered
   if (!msgs.length) return "";
-  return "Conversation so far in the group chat:\n" +
-    msgs.map((m) => m.role === "user" ? `[user]: ${m.text}` : `[${m.name}]: ${m.text}`).join("\n") +
-    "\n(earlier turns you already know are omitted)";
+  let body = msgs.map((m) => m.role === "user" ? `[user]: ${m.text}` : `[${m.name}]: ${m.text}`).join("\n");
+  if (body.length > 8000) body = "…[older context truncated]\n" + body.slice(-8000);
+  return "Conversation so far in the group chat:\n" + body +
+    "\n(earlier turns you already know are omitted)"
 }
 
 async function runRound(images) {

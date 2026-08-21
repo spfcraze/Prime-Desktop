@@ -23,6 +23,17 @@ export async function runDebugHooks(win) {
           transcript: document.getElementById("transcript").innerText.slice(0, 600),
           groupLogLen: (localStorage.getItem("pd_group_log_v1") ?? "").length,
         })`);
+        await win.webContents.executeJavaScript(`
+          document.getElementById("group-toggle").click();
+          "group-shown"
+        `);
+        await new Promise((r) => setTimeout(r, 500));
+        await writeFile(shotPath.replace(/\.png$/, ".group.png"), (await win.webContents.capturePage()).toPNG());
+        console.log("[prime-desktop] group screenshot saved");
+        await win.webContents.executeJavaScript(`
+          document.getElementById("group-toggle").click();
+          "back-to-main"
+        `);
         const groupDump = await win.webContents.executeJavaScript(`
           document.getElementById("group-toggle").click();
           new Promise((r) => setTimeout(() => r({
@@ -32,6 +43,10 @@ export async function runDebugHooks(win) {
         `);
         console.log("[prime-desktop] group view dump:", JSON.stringify(groupDump, null, 1));
         console.log("[prime-desktop] dom dump:", JSON.stringify(dump, null, 1));
+        // surface any renderer-side uncaught errors captured so far
+        const errDump = await win.webContents.executeJavaScript(
+          `window.__pdErrors ? JSON.stringify(window.__pdErrors) : "[]"`);
+        console.log("[prime-desktop] renderer errors:", errDump);
         // exercise the bot editor modal and the mention menu for visual verification
         await win.webContents.executeJavaScript(`
           document.getElementById("add-profile").click();

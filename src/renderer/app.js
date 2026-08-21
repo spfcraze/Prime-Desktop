@@ -765,8 +765,10 @@ $("modal-backdrop").addEventListener("mousedown", (e) => {
 });
 
 /* ---------- global error safety net ---------- */
+window.__pdErrors = window.__pdErrors || [];
 window.addEventListener("error", (e) => {
   console.error("[prime-desktop]", e.error ?? e.message);
+  window.__pdErrors.push(String(e.message ?? "unknown"));
   showNotice(`Renderer error: ${String(e.message ?? "unknown").slice(0, 160)}`, true);
 });
 window.addEventListener("unhandledrejection", (e) => {
