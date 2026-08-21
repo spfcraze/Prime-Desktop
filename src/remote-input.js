@@ -46,7 +46,12 @@ export function startRemoteInput(win, port) {
       }
     });
   });
-  server.on("error", () => { /* port busy: remote input stays off */ });
+  server.on("error", (err) => {
+    console.error("[prime-desktop] remote input bridge not started:", err?.message ?? err);
+  });
+  server.on("listening", () => {
+    console.log("[prime-desktop] remote input bridge listening on", port);
+  });
   server.listen(port, "0.0.0.0");
   return server;
 }

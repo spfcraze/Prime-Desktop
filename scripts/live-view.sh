@@ -43,7 +43,14 @@ PORT = $PORT
 TOKEN = "$TOKEN"
 HTML = open("$TEMPLATE", "rb").read().replace(b"__INPUT_TOKEN__", TOKEN.encode())
 class H(http.server.BaseHTTPRequestHandler):
+    def authorized(self):
+        from urllib.parse import urlparse, parse_qs
+        q = parse_qs(urlparse(self.path).query)
+        return not TOKEN or q.get("t", [""])[0] == TOKEN
     def do_GET(self):
+        if self.path.startswith("/frame") or self.path.startswith("/stream"):
+            if not self.authorized():
+                self.send_response(401); self.end_headers(); return
         if self.path == "/" or self.path.startswith("/?"):
             self.send_response(200); self.send_header("Content-Type", "text/html")
             self.send_header("Content-Length", str(len(HTML))); self.end_headers()
