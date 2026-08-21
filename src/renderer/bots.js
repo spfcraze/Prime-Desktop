@@ -550,9 +550,12 @@ async function openBotDm(p) {
   input.placeholder = `Private chat with ${(p.emoji ?? "")} ${p.name} — Enter to send`;
   if (p.worktree) {
     const st = await api.invoke("profile:worktree:status", p.id).catch(() => null);
+    const exists = st?.ok ? st.data.exists !== false : false;
     const changes = st?.ok ? (st.data.changes ?? []) : [];
-    addSystemNote(`🌿 @${p.name} works in its own git worktree (${p.worktreePath ?? ".pd-worktrees"})` +
-      (changes.length ? ` — unmerged changes: ${changes.join(", ")}` : " — clean"));
+    const state2 = !exists
+      ? "will be created on first message"
+      : (changes.length ? `unmerged changes: ${changes.join(", ")}` : "clean");
+    addSystemNote(`🌿 @${p.name} works in its own git worktree — ${state2}`);
   }
   updateWindowTitle();
   scrollBottom(true);
@@ -826,10 +829,12 @@ function handleProfileEvent(pid, event) {
 
 function badgeTitleFor(p) {
   const usage = state.usageBySpeaker.get(p.id);
+  const personaShort = (p.persona ?? "").replace(/\s+/g, " ").slice(0, 90);
   return [
     p.modelLabel ? `model: ${p.modelLabel}` : null,
     `thinking: ${p.thinking ?? "medium"}`,
     p.worktree ? "own git worktree" : null,
+    personaShort ? `persona: ${personaShort}` : null,
     usage ? `this session: ↑${usage.input} ↓${usage.output} tokens · $${usage.cost.toFixed(4)} (${usage.requests} replies)` : null,
   ].filter(Boolean).join(" · ");
 }
