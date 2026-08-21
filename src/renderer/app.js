@@ -650,6 +650,9 @@ $("session-filter")?.addEventListener("input", (e) => {
   clearTimeout(sessionFilterTimer);
   sessionFilterTimer = setTimeout(() => refreshSessions(), 200);
 });
+$("session-filter")?.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { e.target.value = ""; refreshSessions(); e.target.blur(); }
+});
 
 function markActiveSession() {
   for (const el of $("session-list").children) {

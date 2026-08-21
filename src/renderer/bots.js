@@ -251,9 +251,20 @@ async function mergeWorktree(p) {
 }
 
 async function deleteProfile(p) {
-  if (!confirm(`Delete bot "${p.name}"? Its chat history in this window stays.`)) return;
+  let removeWt = false;
+  if (p.worktree) {
+    removeWt = confirm(`Delete bot "${p.name}"?\n\nIt has a git worktree (.pd-worktrees/${p.id}, branch pd/${p.id}).\nOK = delete bot AND remove its worktree/branch\nCancel = keep everything`);
+    if (!removeWt && !confirm(`Delete bot "${p.name}" but KEEP its worktree?`)) return;
+  } else if (!confirm(`Delete bot "${p.name}"? Its chat history in this window stays.`)) {
+    return;
+  }
+  if (removeWt) {
+    const wt = await api.invoke("profile:worktree:remove", p.id);
+    if (!wt.ok) showNotice(`Worktree removal failed: ${wt.error}`, true);
+  }
   const res = await api.invoke("profiles:delete", p.id);
   if (!res.ok) { showNotice(res.error, true); return; }
+  invalidateBotContext(p.id);
   refreshProfiles();
 }
 
