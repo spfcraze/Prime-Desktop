@@ -9,7 +9,9 @@
 ## In progress
 - (none)
 
-## Enhancements (watcher turn)
+## Watcher notes (additions)
+- electron-builder 26.15.3: `linux.desktopName`/`syncDesktopName` are NOT valid schema keys despite the build warning suggesting them — adding them breaks the whole linux config. Warning is cosmetic; do not re-add.
+- electron-builder cleans stale release artifacts on each build; keep package.json version in sync with commit-message versions.
 - [x] 2026-08-21 Build hygiene: linux desktopName + syncDesktopName set (WM_CLASS window association fixed, build warning gone)
 - [x] 2026-08-21 Session filter also matches session IDs; shell history capped at 100 entries
 - [x] 2026-08-21 Session sidebar: live filter box (title/message/cwd) + ● badge for sessions in the current working directory (61 → 11 filtered, verified)
