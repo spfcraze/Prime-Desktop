@@ -10,6 +10,7 @@ import { AgentHost } from "./agent-host.js";
 import { ProfileManager } from "./profile-manager.js";
 import { confine } from "./path-util.js";
 import { runDebugHooks } from "./debug-hooks.js";
+import { startRemoteInput } from "./remote-input.js";
 
 const IMAGE_MIME = {
   ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
@@ -223,6 +224,11 @@ app.whenReady().then(async () => {
     send("host:ready", host.getState());
   } catch (err) {
     send("host:error", { message: String(err?.message ?? err) });
+  }
+
+  // Remote input bridge for headless live view (off unless port is set).
+  if (process.env.PRIME_DESKTOP_INPUT_PORT) {
+    startRemoteInput(win, Number(process.env.PRIME_DESKTOP_INPUT_PORT));
   }
 
   // Debug/verification hooks (no-op unless PRIME_DESKTOP_SHOT is set).

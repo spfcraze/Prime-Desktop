@@ -1,0 +1,53 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>prime-desktop live</title>
+<style>
+  body { margin:0; background:#000; text-align:center; font-family:sans-serif; }
+  h3 { color:#ccc; margin:6px; }
+  #wrap { position:relative; display:inline-block; line-height:0; }
+  #v { max-width:98vw; max-height:86vh; display:block; }
+  #status { position:absolute; top:4px; right:8px; color:#7c6cf0; font-size:12px; }
+</style></head>
+<body>
+<h3>prime-desktop live view — click / type to control</h3>
+<div id="wrap"><img id="v" src="/stream"><div id="status"></div></div>
+<script>
+const v = document.getElementById("v");
+const IN = "http://" + location.hostname + ":" + (Number(location.port) + 1);
+let queue = Promise.resolve();
+function post(ev) {
+  queue = queue.then(() =>
+    fetch(IN + "/input", { method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify(ev) }).catch(() => {})
+  );
+}
+function toContent(e) {
+  // map browser coords -> content coords (stream shows only the web contents)
+  const r = v.getBoundingClientRect();
+  const sx = v.naturalWidth / r.width, sy = v.naturalHeight / r.height;
+  return { x: Math.round((e.clientX - r.left) * sx), y: Math.round((e.clientY - r.top) * sy) };
+}
+v.addEventListener("mousedown", (e) => { e.preventDefault(); const c = toContent(e); post({ type:"click", ...c, button:"left" }); });
+v.addEventListener("dblclick", (e) => { e.preventDefault(); const c = toContent(e); post({ type:"doubleClick", ...c }); });
+v.addEventListener("wheel", (e) => { e.preventDefault(); const c = toContent(e); post({ type:"wheel", ...c, deltaY: e.deltaY, deltaX: e.deltaX }); }, { passive:false });
+v.addEventListener("contextmenu", (e) => {
+  e.preventDefault(); const c = toContent(e); post({ type:"click", ...c, button:"right" });
+});
+window.addEventListener("keydown", (e) => {
+  if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    post({ type:"text", text: e.key });
+  } else {
+    post({ type:"key", keyCode: e.key });
+  }
+  e.preventDefault();
+}, false);
+window.addEventListener("keypress", (e) => e.preventDefault());
+// status ping via frame endpoint freshness
+setInterval(async () => {
+  try {
+    const t = Date.now();
+    await fetch(IN.replace(location.origin, "") ? location.origin + "/frame?t=" + t : "/frame?t=" + t);
+    document.getElementById("status").textContent = "live";
+  } catch { document.getElementById("status").textContent = "…"; }
+}, 2000);
+</script>
+</body></html>
