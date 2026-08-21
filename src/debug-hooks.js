@@ -114,6 +114,21 @@ export async function runDebugHooks(win) {
         `);
         console.log("[prime-desktop] fe dump:", JSON.stringify(feDump));
 
+        // Verify session list empty state.
+        const esDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            const input2 = document.getElementById("session-filter");
+            input2.value = "zzz-no-such-session-zzz";
+            refreshSessions();
+            await new Promise((r) => setTimeout(r, 400));
+            const msg = document.getElementById("session-list").innerText.trim();
+            input2.value = "";
+            refreshSessions();
+            return { msg };
+          })()
+        `);
+        console.log("[prime-desktop] es dump:", JSON.stringify(esDump));
+
         // Verify session filter + cwd badge.
         const sfDump = await win.webContents.executeJavaScript(`
           (async () => {

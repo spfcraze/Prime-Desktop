@@ -29,6 +29,9 @@
 - [x] 2026-08-21 README now embeds a real screenshot; version bumped to 0.3.0
 
 ## Code health (watcher turn)
+- [x] 2026-08-21 Remote-control page: wheel/move events coalesced (only latest in flight) — prevents queue floods during fast scrolling
+- [x] 2026-08-21 Session list shows an explicit empty state ("no matching sessions" / "no sessions yet") instead of a blank panel
+- [x] 2026-08-21 Deps: 0 vulnerabilities; electron 43.4.1 current; marked stays at 15 (v18 UMD issue documented)
 - [x] 2026-08-21 Session sidebar auto-refreshes every 30s when the tab is visible — CLI-created sessions appear without a restart; verified group-clear context reset survived the module split
 - [x] 2026-08-21 Worktree lifecycle integration test (real temp git repo: create → branch → status → merge → remove → exclusion check) — 25 tests total
 - [x] 2026-08-21 RustDesk incident follow-up: verified zero leftover processes/autostart/ports from our work; added unit test for remote-input token gate (24 tests total). No display/stream processes started this turn — user's RustDesk connectivity issue was not caused by anything in this environment (no rustdesk process ever existed here; all pkill patterns were narrowly scoped).

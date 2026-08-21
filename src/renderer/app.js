@@ -633,6 +633,7 @@ async function refreshSessions() {
     b.addEventListener("click", () => openSession(s.path));
     list.appendChild(b);
   }
+  renderSessionEmptyState(query ?? "", sorted.length);
   markActiveSession();
 }
 
@@ -653,6 +654,14 @@ function markActiveSession() {
   for (const el of $("session-list").children) {
     el.classList.toggle("active", !!state.sessionId && el.dataset.path === state.sessionFile);
   }
+}
+
+function renderSessionEmptyState(query, count) {
+  if (count > 0) return;
+  const empty = document.createElement("div");
+  empty.className = "session-empty";
+  empty.textContent = query ? "no matching sessions" : "no sessions yet";
+  $("session-list").appendChild(empty);
 }
 
 async function refreshModels() {

@@ -15,12 +15,19 @@ const v = document.getElementById("v");
 const TOKEN = "__INPUT_TOKEN__";
 const IN = "http://" + location.hostname + ":" + (Number(location.port) + 1);
 let queue = Promise.resolve();
+let pendingCoalesce = null;   // wheel/move: only the latest event matters
 function post(ev) {
+  if (ev.type === "wheel" || ev.type === "move") {
+    pendingCoalesce = ev;      // replaced by newer events until the queue drains
+    return;
+  }
   queue = queue.then(() =>
     fetch(IN + "/input", { method: "POST",
       headers: {"Content-Type":"application/json", "x-auth": TOKEN},
       body: JSON.stringify(ev) }).catch(() => {})
-  );
+  ).then(() => {
+    if (pendingCoalesce) { const e = pendingCoalesce; pendingCoalesce = null; post(e); }
+  });
 }
 function toContent(e) {
   // map browser coords -> content coords (stream shows only the web contents)

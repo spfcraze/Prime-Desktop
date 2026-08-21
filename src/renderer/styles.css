@@ -559,3 +559,5 @@ body.light #transcript .tool-card { background: #fafafc; }
 .welcome .welcome-p { color: var(--text-dim); font-size: 13px; margin: 4px 0 8px; }
 .welcome .welcome-list { margin: 0 0 12px; padding-left: 18px; color: var(--text-dim); font-size: 13px; }
 .welcome .welcome-list li { margin-bottom: 6px; }
+
+.session-empty { color: var(--text-faint); font-size: 12px; padding: 8px 10px; }
