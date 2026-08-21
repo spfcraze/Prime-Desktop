@@ -842,6 +842,7 @@ async function boot() {
 window.addEventListener("DOMContentLoaded", () => {
   boot();
   restoreZoom();
+  setTimeout(syncBotSchedules, 1500); // start schedules once profiles load
   // keep the sidebar fresh: sessions created via the CLI appear automatically
   setInterval(() => { if (!document.hidden) refreshSessions().catch(() => {}); }, 30000);
 });

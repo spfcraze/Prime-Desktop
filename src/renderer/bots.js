@@ -155,6 +155,7 @@ async function refreshProfiles() {
   if (!res.ok) return;
   state.profiles = res.data ?? [];
   renderProfileList();
+  syncBotSchedules();
 }
 
 function renderProfileList() {
@@ -343,6 +344,7 @@ async function mergeWorktree(p) {
 }
 
 async function deleteProfile(p) {
+  stopBotTimer(p.id);
   let removeWt = false;
   if (p.worktree) {
     removeWt = confirm(`Delete bot "${p.name}"?\n\nIt has a git worktree (.pd-worktrees/${p.id}, branch pd/${p.id}).\nOK = delete bot AND remove its worktree/branch\nCancel = keep everything`);
@@ -399,6 +401,8 @@ function openProfileModal(p = null) {
   $("pf-persona").value = p?.persona ?? "";
   $("pf-worktree").checked = !!p?.worktree;
   $("pf-cwd").value = p?.cwd ?? "";
+  $("pf-sched-min").value = p?.scheduleMinutes ?? "";
+  $("pf-sched-prompt").value = p?.schedulePrompt ?? "";
   const sel = $("pf-model");
   sel.innerHTML = '<option value="">(default model)</option>';
   for (const m of state.models) {
@@ -434,6 +438,8 @@ async function saveProfileFromModal() {
     persona: $("pf-persona").value,
     worktree: $("pf-worktree").checked,
     cwd: $("pf-cwd").value.trim() || null,
+    scheduleMinutes: parseFloat($("pf-sched-min").value) || null,
+    schedulePrompt: $("pf-sched-prompt").value || null,
   };
   const res = await api.invoke("profiles:save", cfg);
   if (!res.ok) { showNotice(res.error, true); return; }
@@ -508,6 +514,42 @@ function saveGroupLog() {
 }
 
 function profileById(id) { return state.profiles.find((p) => p.id === id); }
+
+/* ---------- bot scheduled check-ins ---------- */
+const botTimers = new Map(); // pid -> intervalId
+
+function stopBotTimer(pid) {
+  const t = botTimers.get(pid);
+  if (t) { clearInterval(t); botTimers.delete(pid); }
+}
+
+function syncBotSchedules() {
+  for (const pid of [...botTimers.keys()]) {
+    const cfg = state.profiles.find((x) => x.id === pid);
+    if (!cfg?.scheduleMinutes) stopBotTimer(pid);
+  }
+  for (const p of state.profiles) {
+    if (!p.scheduleMinutes || botTimers.has(p.id)) continue;
+    const mins = Math.max(1, p.scheduleMinutes);
+    const prompt = p.schedulePrompt ||
+      "Scheduled check-in: briefly report what you have done since your last message and anything blocking you.";
+    const t = setInterval(async () => {
+      if (document.hidden || state.streaming || dmActivePid === p.id
+          || state.roundActive || state.parallelPending.size > 0) return;
+      try {
+        dmActivePid = p.id;
+        setStreaming(true);
+        renderProfileList();
+        await api.invoke("profile:prompt", p.id, prompt);
+      } catch (err) {
+        showNotice(`@${p.name} schedule: ${String(err?.message ?? err)}`, true);
+        dmActivePid = null;
+        setStreaming(false);
+      }
+    }, mins * 60_000);
+    botTimers.set(p.id, t);
+  }
+}
 
 /* ---------- direct 1:1 bot chats ---------- */
 const dmLogs = new Map();   // pid -> [{role:'user'|'profile', text, images, ts}]

@@ -55,6 +55,8 @@ export class ProfileManager {
       worktreePath: p.worktree ? this.worktreePath(p.id, p.cwd || undefined) : null,
       cwd: p.cwd ?? null,
       muted: !!p.muted,
+      scheduleMinutes: p.scheduleMinutes ?? null,
+      schedulePrompt: p.schedulePrompt ?? null,
     }));
   }
 
@@ -149,6 +151,10 @@ export class ProfileManager {
       worktree: !!cfg.worktree,
       cwd: (typeof cfg.cwd === "string" && cfg.cwd.trim()) ? cfg.cwd.trim() : null,
       muted: !!cfg.muted,
+      scheduleMinutes: Number.isFinite(cfg.scheduleMinutes) && cfg.scheduleMinutes >= 1
+        ? Math.floor(cfg.scheduleMinutes) : null,
+      schedulePrompt: (typeof cfg.schedulePrompt === "string" && cfg.schedulePrompt.trim())
+        ? cfg.schedulePrompt.trim() : null,
     };
     this.profiles.set(clean.id, clean);
     // Config changed: drop the live session so the next prompt rebuilds it.

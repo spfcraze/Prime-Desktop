@@ -188,6 +188,13 @@
         <label>Working dir</label>
         <input id="pf-cwd" style="flex:1;min-width:200px;font-family:var(--mono);font-size:12px" placeholder="(app working directory)" />
       </div>
+      <div class="form-row">
+        <label>Scheduled check-in</label>
+        <input id="pf-sched-min" type="number" min="1" style="width:70px" placeholder="off" />
+        <span style="color:var(--text-faint);font-size:12px">min</span>
+        <input id="pf-sched-prompt" style="flex:1;min-width:180px;font-size:12px"
+          placeholder='recurring prompt (default: status check-in)' />
+      </div>
       <label class="form-block">Persona (system prompt — leave empty for the default prime-agent prompt)</label>
       <textarea id="pf-persona" rows="5" placeholder="You are a senior software architect. You plan before you code and review others' work."></textarea>
       <div class="modal-actions">

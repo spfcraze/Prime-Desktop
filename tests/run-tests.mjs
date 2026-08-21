@@ -314,6 +314,16 @@ test("sessions: short terms return nothing", async () => {
   assert.deepEqual(res.matches, []);
 });
 
+test("profiles: schedule fields persist", () => {
+  const pmS = new ProfileManager({ sdk: {}, host: stubHost, send: () => {}, storePath: path.join(os.tmpdir(), `pd-sched-${Date.now()}.json`) });
+  const cfg = pmS.save({ id: "sched1", name: "Scheduler", scheduleMinutes: 30, schedulePrompt: "status?" });
+  assert.equal(cfg.scheduleMinutes, 30);
+  assert.equal(cfg.schedulePrompt, "status?");
+  const pmR = new ProfileManager({ sdk: {}, host: stubHost, send: () => {}, storePath: path.join(os.tmpdir(), `pd-sched-${Date.now()}-r.json`) });
+  pmR.save({ id: "sched2", name: "NoSched", scheduleMinutes: 0 });
+  assert.equal(pmR.list().find((x) => x.id === "sched2").scheduleMinutes, null);
+});
+
 test("profiles: invalid thinking level falls back to medium", () => {
   const pm4 = new ProfileManager({ sdk: {}, host: stubHost, send: () => {}, storePath: path.join(os.tmpdir(), `pd-think-${Date.now()}.json`) });
   const cfg = pm4.save({ id: "think1", name: "Thinker", thinking: "extreme-ultra" });
