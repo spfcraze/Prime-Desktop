@@ -105,5 +105,41 @@ test("helpers: parseMentionsIn order + @all + mute", () => {
   assert.deepEqual(H.parseMentionsIn("no mentions", profiles, true), []);
 });
 
+// 5. ProfileManager config cleaning + persistence (stubbed host — no SDK needed)
+const { ProfileManager } = await import(path.join(root, "src/profile-manager.js"));
+const os = await import("node:os");
+const tmpStore = path.join(os.tmpdir(), `pd-test-profiles-${Date.now()}.json`);
+const stubHost = { runtime: { cwd: "/tmp/pd-stub-cwd" }, modelRegistry: { find: () => null }, authStorage: {} };
+const pm = new ProfileManager({ sdk: {}, host: stubHost, send: () => {}, storePath: tmpStore });
+
+test("profiles: save cleans and validates config", () => {
+  const cfg = pm.save({ id: "t1", name: "  Architect  ", emoji: "🏗️🤖extra", color: "javascript:alert(1)",
+    provider: "openrouter", modelId: "m1", thinking: "high", persona: "  plan  ", worktree: 1, cwd: " /tmp/x ", muted: true });
+  assert.equal(cfg.name, "Architect");
+  assert.equal(cfg.color, "#7c6cf0");           // invalid color → default
+  assert.equal(cfg.worktree, true);             // truthy → boolean
+  assert.equal(cfg.cwd, "/tmp/x");              // trimmed
+  assert.equal(cfg.muted, true);
+  assert.ok(cfg.emoji.length <= 8);
+});
+test("profiles: save rejects missing name/id", () => {
+  assert.throws(() => pm.save({ id: "t2" }));
+  assert.throws(() => pm.save({ name: "no-id" }));
+});
+test("profiles: persistence roundtrip + remove", () => {
+  const pm2 = new ProfileManager({ sdk: {}, host: stubHost, send: () => {}, storePath: tmpStore });
+  assert.equal(pm2.list().length, 1);
+  assert.equal(pm2.list()[0].name, "Architect");
+  pm2.remove("t1");
+  assert.equal(pm2.list().length, 0);
+});
+test("profiles: botCwd validates existence", () => {
+  const pm3 = new ProfileManager({ sdk: {}, host: stubHost, send: () => {}, storePath: tmpStore });
+  pm3.save({ id: "t3", name: "X", cwd: "/tmp" });
+  assert.equal(pm3.botCwd({ cwd: "/tmp" }), "/tmp");
+  assert.throws(() => pm3.botCwd({ cwd: "/definitely/not/here" }));
+  assert.equal(pm3.botCwd({}), "/tmp/pd-stub-cwd"); // falls back to app cwd
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

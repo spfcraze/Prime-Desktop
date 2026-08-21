@@ -10,6 +10,8 @@
 - (none)
 
 ## Code health (watcher turn)
+- [x] 2026-08-21 ProfileManager unit tests (config cleaning, validation, persistence, botCwd) — 23 tests total
+- [x] 2026-08-21 Dependency audit: 0 vulnerabilities; marked 18 upgrade REJECTED (drops UMD bundle needed by classic scripts) — staying on 15, revisit only with an ESM renderer refactor
 - [x] 2026-08-21 Extracted renderer pure logic → src/renderer/helpers.js (dual classic/global + CJS shim for tests); app.js slimmed
 - [x] 2026-08-21 Test suite grown to 19 tests (helpers: relTime, summarizeArgs, toolResultPreview, extractPaths, parseMentionsIn incl. @all/mute/prefix-shadowing)
 - [x] 2026-08-21 Added GitHub Actions CI (.github/workflows/ci.yml): npm ci + npm test on push/PR
