@@ -1,0 +1,76 @@
+// Pure renderer helpers. Loaded as a classic script (globals) in the app;
+// also CommonJS-exported so node tests can exercise the same code.
+"use strict";
+
+function relTime(ts) {
+  const d = Date.now() - new Date(ts).getTime();
+  const m = Math.floor(d / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return m + "m ago";
+  const h = Math.floor(m / 60);
+  if (h < 24) return h + "h ago";
+  const days = Math.floor(h / 24);
+  if (days < 7) return days + "d ago";
+  return new Date(ts).toLocaleDateString([], { month: "short", day: "numeric" });
+}
+
+function summarizeArgs(args) {
+  try {
+    const s = typeof args === "string" ? args : JSON.stringify(args);
+    return s && s.length > 90 ? s.slice(0, 90) + "…" : s ?? "";
+  } catch { return ""; }
+}
+
+function toolResultPreview(result) {
+  try {
+    if (result == null) return "";
+    if (typeof result === "string") return result;
+    if (Array.isArray(result?.content)) {
+      return result.content.map((c) => c?.text ?? JSON.stringify(c)).join("\n");
+    }
+    return JSON.stringify(result, null, 2);
+  } catch { return String(result); }
+}
+
+const FILE_PATH_RE = /[\w.\-/@+]{2,200}/g;
+function extractPaths(args) {
+  const out = new Set();
+  const walk = (v) => {
+    if (typeof v === "string") {
+      if (v.includes("/") || /\.[a-z0-9]{1,6}$/i.test(v)) {
+        for (const m of v.matchAll(FILE_PATH_RE)) {
+          if (/\.[a-z0-9]{1,6}$/i.test(m[0]) && !m[0].startsWith("http")) out.add(m[0]);
+        }
+      }
+    } else if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === "object") Object.values(v).forEach(walk);
+  };
+  walk(args);
+  return [...out].slice(0, 5);
+}
+
+/**
+ * Parse @bot mentions. Returns profile ids in first-mentioned order.
+ * "@all" resolves to every profile (muted ones excluded in group view).
+ * Explicit @Name mentions always match, even for muted bots.
+ */
+function parseMentionsIn(text, profiles, groupView) {
+  if (/@\ball\b/i.test(text) && profiles.length) {
+    return profiles.filter((p) => groupView ? !p.muted : true).map((p) => p.id);
+  }
+  const found = [];
+  const names = [...profiles].sort((a, b) => b.name.length - a.name.length);
+  let rest = text;
+  for (const p of names) {
+    const re = new RegExp("@" + p.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
+    if (re.test(rest)) {
+      found.push(p.id);
+      rest = rest.replace(re, "");
+    }
+  }
+  return found;
+}
+
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { relTime, summarizeArgs, toolResultPreview, extractPaths, parseMentionsIn };
+}

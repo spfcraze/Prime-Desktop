@@ -92,6 +92,12 @@ export async function runDebugHooks(win) {
         `);
         console.log("[prime-desktop] v6 dump:", JSON.stringify(v6Dump));
 
+        // Verify mention parsing delegation.
+        const menDump = await win.webContents.executeJavaScript(
+          `({ all: parseMentions("@all hi").length, one: parseMentions("yo @Coder").length })`
+        );
+        console.log("[prime-desktop] mention dump:", JSON.stringify(menDump));
+
         // Verify file-activity tracking.
         const faDump = await win.webContents.executeJavaScript(`
           (async () => {

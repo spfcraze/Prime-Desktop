@@ -59,5 +59,51 @@ test("confine: separator-aware prefix check", () => {
   assert.equal(confine("/tmp/repo2", "file"), path.resolve("/tmp/repo2/file"));
 });
 
+// 4. renderer helpers (classic-script module shared with the app)
+// helpers.js is a classic script (browser globals); evaluate it with a CJS shim.
+const { readFileSync } = await import("node:fs");
+const helpersSource = readFileSync(path.join(root, "src/renderer/helpers.js"), "utf8");
+const shim = { exports: {} };
+new Function("module", "exports", helpersSource)(shim, shim.exports);
+const H = shim.exports;
+test("helpers: relTime buckets", () => {
+  const now = Date.now();
+  assert.equal(H.relTime(now), "just now");
+  assert.equal(H.relTime(now - 5 * 60000), "5m ago");
+  assert.equal(H.relTime(now - 3 * 3600000), "3h ago");
+  assert.equal(H.relTime(now - 2 * 86400000), "2d ago");
+});
+test("helpers: summarizeArgs truncates at 90 chars", () => {
+  assert.equal(H.summarizeArgs({ a: 1 }), '{"a":1}');
+  const long = H.summarizeArgs("x".repeat(200));
+  assert.ok(long.length <= 91 && long.endsWith("…"));
+});
+test("helpers: toolResultPreview unwraps content arrays", () => {
+  assert.equal(H.toolResultPreview({ content: [{ type: "text", text: "hi" }] }), "hi");
+  assert.equal(H.toolResultPreview("plain"), "plain");
+  assert.equal(H.toolResultPreview(null), "");
+});
+test("helpers: extractPaths finds file-like strings", () => {
+  const paths = H.extractPaths({ path: "src/app.js", cmd: "cat README.md", url: "https://x.com/a.js" });
+  assert.ok(paths.includes("src/app.js"));
+  assert.ok(paths.includes("README.md"));
+  assert.ok(!paths.some((p) => p.startsWith("http")));
+});
+test("helpers: parseMentionsIn order + @all + mute", () => {
+  const profiles = [
+    { id: "a", name: "Architect" }, { id: "c", name: "Coder" }, { id: "q", name: "QA" },
+  ];
+  // longest-name-first matching prevents prefix shadowing
+  assert.deepEqual(H.parseMentionsIn("hey @Coder and @Architect", profiles, true), ["a", "c"]);
+  const shadow = [{ id: "d", name: "Dev" }, { id: "do", name: "DevOps" }];
+  assert.deepEqual(H.parseMentionsIn("@DevOps ship it", shadow, true), ["do"]);
+  assert.deepEqual(H.parseMentionsIn("@all plan it", profiles, true), ["a", "c", "q"]);
+  const muted = profiles.map((p) => p.id === "c" ? { ...p, muted: true } : p);
+  assert.deepEqual(H.parseMentionsIn("@all plan it", muted, true), ["a", "q"]);
+  // explicit mention of a muted bot still matches
+  assert.deepEqual(H.parseMentionsIn("@Coder go", muted, true), ["c"]);
+  assert.deepEqual(H.parseMentionsIn("no mentions", profiles, true), []);
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

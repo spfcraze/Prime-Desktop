@@ -279,23 +279,6 @@ function finalizeAssistant(message) {
 const DIFF_TOOLS = new Set(["edit", "write", "writefile", "patch", "replace", "create_file", "edit_file"]);
 const FILE_TOOLS = new Set([...DIFF_TOOLS, "read", "readfile", "ls", "glob", "grep", "bash"]);
 
-// Extract plausible file paths from tool args.
-function extractPaths(args) {
-  const out = new Set();
-  const walk = (v) => {
-    if (typeof v === "string") {
-      if (v.includes("/") || /\.[a-z0-9]{1,6}$/i.test(v)) {
-        for (const m of v.matchAll(/[\w.\-/@+]{2,200}/g)) {
-          if (/\.[a-z0-9]{1,6}$/i.test(m[0]) && !m[0].startsWith("http")) out.add(m[0]);
-        }
-      }
-    } else if (Array.isArray(v)) v.forEach(walk);
-    else if (v && typeof v === "object") Object.values(v).forEach(walk);
-  };
-  walk(args);
-  return [...out].slice(0, 5);
-}
-
 function trackFileActivity(toolName, args) {
   if (!FILE_TOOLS.has((toolName ?? "").toLowerCase())) return;
   for (const p of extractPaths(args)) {
@@ -826,20 +809,7 @@ function activeProfiles() {
 }
 
 function parseMentions(text) {
-  if (/@\ball\b/i.test(text) && state.profiles.length) {
-    return (state.view === "group" ? activeProfiles() : state.profiles).map((p) => p.id);
-  }
-  const found = [];
-  const names = [...state.profiles].sort((a, b) => b.name.length - a.name.length);
-  let rest = text;
-  for (const p of names) {
-    const re = new RegExp("@" + p.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi");
-    if (re.test(rest)) {
-      found.push(p.id);
-      rest = rest.replace(re, "");
-    }
-  }
-  return found;
+  return parseMentionsIn(text, state.profiles, state.view === "group");
 }
 
 async function sendPrompt() {
