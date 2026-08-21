@@ -569,3 +569,18 @@ body.light #transcript .tool-card { background: #fafafc; }
 .mention-item .find-snippet { margin-top: 3px; }
 
 .dm-unread { color: var(--warn); margin-left: 6px; animation: pulse 1.2s infinite; }
+
+
+/* ----- bot activity feed ----- */
+.act-head {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; padding-right: 4px;
+}
+.act-row {
+  display: flex; align-items: baseline; gap: 7px;
+  padding: 3px 8px; border-radius: 6px; font-size: 12px; line-height: 1.45;
+}
+.act-row:hover { background: var(--bg-hover); }
+.act-time { flex: none; font-family: var(--mono); font-size: 10.5px; color: var(--text-faint); }
+.act-who { flex: none; font-weight: 600; color: var(--text); white-space: nowrap; }
+.act-text { color: var(--text-dim); overflow-wrap: anywhere; }

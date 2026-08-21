@@ -7,6 +7,7 @@
 > PRIME_DESKTOP_SHOT pass before finishing a turn.
 
 ## Bot features (user priority — watcher focuses here)
++ [x] 2026-08-21 Bot activity dock tab — live reverse-chronological feed (replies, tools, merges, resets, clones; capped at 200, lazy render, Copy feed button)
 + [x] 2026-08-21 Clone bot (⧉ on bot list, fresh id, worktree/mute reset)
 + [x] 2026-08-21 ↻ continue button on DM replies (nudge a bot to keep going without retyping)
 6. [x] 2026-08-21 Worktree action menu on the bot badge flow (⇩ → Review diff / Merge / Changed files / Remove worktree) — verified in-app; persona snippet added to mention autocomplete items
@@ -18,7 +19,7 @@
 6. [ ] Worktree diff review UI inside bot badge flow
 
 ## In progress
-- [ ] Bot activity dock tab (live cross-bot event feed) — delegated to subagent 'bot-activity-dev' (Ox Alpha); parent reviews + commits on its report. Renderer files locked to the child until then.
+- [x] 2026-08-21 Bot activity dock tab — implemented by subagent 'bot-activity-dev' (Ox Alpha), reviewed + verified by parent: live cross-bot feed (replies, tools, merges, resets, clones), copy button, 200-entry cap, permanent regression dump added
 - (none)
 
 ## Watcher notes (additions)

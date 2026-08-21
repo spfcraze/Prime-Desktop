@@ -264,6 +264,7 @@ async function cloneBot(p) {
   });
   if (!res.ok) { showNotice(res.error, true); return; }
   showNotice(`Cloned to @${res.data.name}`);
+  if (typeof recordActivity === "function") recordActivity({ pid: res.data.id, who: `${p.emoji ?? "🤖"} ${res.data.name}`, text: `cloned from @${p.name}` });
   setTimeout(hideNotice, 4000);
   refreshProfiles();
 }
@@ -330,6 +331,7 @@ async function mergeWorktree(p) {
   const res = await api.invoke("profile:worktree:merge", p.id);
   if (!res.ok) { showNotice(`Merge failed: ${res.error}`, true); return; }
   showNotice(`@${p.name}: ${res.data.message}`);
+  if (typeof recordActivity === "function") recordActivity({ pid: p.id, text: `merged worktree into main (${res.data.message})` });
   loadedDirs.clear();
   refreshDock();
   setTimeout(hideNotice, 6000);
@@ -661,6 +663,7 @@ function ensureProfileAssistant(p) {
       if (!res.ok) { showNotice(res.error, true); return; }
       invalidateBotContext(p.id);
       showNotice(`@${p.name}: session memory reset`);
+      if (typeof recordActivity === "function") recordActivity({ pid: p.id, text: "session memory reset" });
       setTimeout(hideNotice, 5000);
     });
     badge.appendChild(reset);
@@ -714,6 +717,9 @@ function finalizeProfileMessage(pid, message) {
     dmUnread.add(pid);
     renderProfileList();
   }
+  if (p && text && typeof recordActivity === "function") {
+    recordActivity({ pid, text: (dmActivePid === pid ? "DM reply: " : "group reply: ") + text.replace(/\s+/g, " ").slice(0, 90) });
+  }
   if (!live) return;
   live.textEl.innerHTML = text ? md(text) : "<em>(no text reply)</em>";
   decorateCodeBlocks(live.bubble);
@@ -740,6 +746,9 @@ function handleProfileEvent(pid, event) {
     case "tool_execution_start": {
       if (!p) break;
       trackFileActivity(event.toolName, event.args);
+      if (typeof recordActivity === "function") {
+        recordActivity({ pid, text: `tool ${event.toolName}(${summarizeArgs(event.args)})` });
+      }
       const live = ensureProfileAssistant(p);
       upsertToolCardIn(live, event.toolCallId, event.toolName, (card) => {
         card.argEl.textContent = summarizeArgs(event.args);

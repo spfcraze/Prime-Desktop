@@ -352,6 +352,22 @@ export async function runDebugHooks(win) {
         `);
         console.log("[prime-desktop] cleanup dump:", JSON.stringify(clDump));
 
+        // Verify activity tab.
+        const actDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            toggleDock(true);
+            document.querySelector('.dock-tab[data-tab="activity"]').click();
+            await new Promise((r) => setTimeout(r, 300));
+            const rows = document.querySelectorAll("#activity-feed .act-row").length;
+            recordActivity({ pid: state.profiles[0]?.id, text: "verification entry" });
+            renderActivity();
+            const after = document.querySelectorAll("#activity-feed .act-row").length;
+            const copyText = activityFeedAsText().includes("verification entry");
+            return { rows, after, copyText };
+          })()
+        `);
+        console.log("[prime-desktop] act dump:", JSON.stringify(actDump));
+
         // Verify concurrent-round guard.
         const cgDump = await win.webContents.executeJavaScript(`
           (async () => {

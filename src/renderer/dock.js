@@ -49,6 +49,7 @@ async function refreshDock() {
     await loadTreeDir(".", $("file-tree"));
     renderFileActivity();
   }
+  if (state.dockTab === "activity" && typeof renderActivity === "function") renderActivity();
 }
 
 function renderFileActivity() {
@@ -137,7 +138,9 @@ for (const t of document.querySelectorAll(".dock-tab")) {
     $("dock-files").classList.toggle("hidden", state.dockTab !== "files");
     $("dock-preview").classList.toggle("hidden", state.dockTab !== "preview");
     $("dock-shell").classList.toggle("hidden", state.dockTab !== "shell");
+    $("dock-activity").classList.toggle("hidden", state.dockTab !== "activity");
     if (state.dockTab === "files") refreshDock();
+    if (state.dockTab === "activity" && typeof renderActivity === "function") renderActivity();
     if (state.dockTab === "shell") {
       initXterm().then((ok) => { if (!ok) $("shell-input").focus(); });
     }

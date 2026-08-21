@@ -97,6 +97,7 @@
             <button class="dock-tab active" data-tab="files">Files</button>
             <button class="dock-tab" data-tab="preview">Preview</button>
             <button class="dock-tab" data-tab="shell">Shell</button>
+            <button class="dock-tab" data-tab="activity">Activity</button>
             <button id="dock-close" class="mini-btn" title="Close panel">✕</button>
           </div>
           <div id="dock-files" class="dock-page">
@@ -118,6 +119,13 @@
                 <button id="shell-stop" class="mini-btn hidden" title="Stop">■</button>
               </div>
             </div>
+          </div>
+          <div id="dock-activity" class="dock-page hidden">
+            <div class="act-head">
+              <span class="dock-hint">Bot activity across all bots</span>
+              <button id="activity-copy" class="mini-btn" title="Copy the feed as plain text">Copy feed</button>
+            </div>
+            <div id="activity-feed"></div>
           </div>
         </aside>
       </div>
@@ -200,6 +208,7 @@
   <script src="app.js"></script>
   <script src="bots.js"></script>
   <script src="dock.js"></script>
+  <script src="activity.js"></script>
   <script src="ui-extras.js"></script>
 </body>
 </html>

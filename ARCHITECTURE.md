@@ -17,6 +17,7 @@ Electron main process                     Renderer (sandboxed)
                              ├─ app.js       core: state, transcript, events
                              ├─ bots.js      bots, mentions, group orchestration
                              ├─ dock.js      file tree, preview, terminal, export
+                             ├─ activity.js  bot activity feed (dock tab)
                              └─ ui-extras.js search, palette, toggles, shortcuts
 ```
 
@@ -33,7 +34,7 @@ Electron main process                     Renderer (sandboxed)
 ## Module rules
 
 - Renderer modules are classic scripts sharing global scope, loaded in order:
-  `helpers.js → app.js → bots.js → dock.js → ui-extras.js`. Core (`app.js`)
+  `helpers.js → app.js → bots.js → dock.js → activity.js → ui-extras.js`. Core (`app.js`)
   evaluates first; later modules may only reference core globals at runtime or
   inside deferred callbacks (boot runs on DOMContentLoaded).
 - All file IPC is confined to the working directory (`path-util.js confine()`).
