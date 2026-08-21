@@ -31,6 +31,7 @@ const state = {
   dockTab: "files",
   attachments: [],     // { name, dataUrl } pending composer images
   recentFiles: [],     // recently previewed paths for the palette
+  fileActivity: new Set(), // paths touched by tools this session
 };
 
 const api = window.primeDesktop;
@@ -267,11 +268,45 @@ function finalizeAssistant(message) {
   }
   decorateCodeBlocks(la.bubble);
   addCopyMessageButton(la.bubble, () => la.bubble.innerText.replace(/^copy\s*/, ""));
+  const u = message?.usage;
+  if (u) {
+    la.bubble.title = `↑${u.input ?? 0} ↓${u.output ?? 0} tokens · $${(u.cost?.total ?? 0).toFixed(4)}`;
+  }
   speakText(textParts.map((p) => p.text).join("\n"));
   scrollBottom(false);
 }
 
 const DIFF_TOOLS = new Set(["edit", "write", "writefile", "patch", "replace", "create_file", "edit_file"]);
+const FILE_TOOLS = new Set([...DIFF_TOOLS, "read", "readfile", "ls", "glob", "grep", "bash"]);
+
+// Extract plausible file paths from tool args.
+function extractPaths(args) {
+  const out = new Set();
+  const walk = (v) => {
+    if (typeof v === "string") {
+      if (v.includes("/") || /\.[a-z0-9]{1,6}$/i.test(v)) {
+        for (const m of v.matchAll(/[\w.\-/@+]{2,200}/g)) {
+          if (/\.[a-z0-9]{1,6}$/i.test(m[0]) && !m[0].startsWith("http")) out.add(m[0]);
+        }
+      }
+    } else if (Array.isArray(v)) v.forEach(walk);
+    else if (v && typeof v === "object") Object.values(v).forEach(walk);
+  };
+  walk(args);
+  return [...out].slice(0, 5);
+}
+
+function trackFileActivity(toolName, args) {
+  if (!FILE_TOOLS.has((toolName ?? "").toLowerCase())) return;
+  for (const p of extractPaths(args)) {
+    state.fileActivity.delete(p);
+    state.fileActivity.add(p); // keep insertion order, dedupe
+  }
+  if (state.fileActivity.size > 100) {
+    const first = state.fileActivity.values().next().value;
+    state.fileActivity.delete(first);
+  }
+}
 function renderToolResult(card, text, isError) {
   const isDiffLike = DIFF_TOOLS.has((card.toolName ?? "").toLowerCase()) ||
     /^\s*(---|\+\+\+|@@)/m.test((text ?? "").slice(0, 400));
@@ -419,6 +454,7 @@ function handleEvent(payload) {
       break;
     }
     case "tool_execution_start": {
+      trackFileActivity(event.toolName, event.args);
       upsertToolCard(event.toolCallId, event.toolName, (card) => {
         card.argEl.textContent = summarizeArgs(event.args);
         card.bodyEl.textContent = "";
@@ -546,6 +582,7 @@ function applyState(s) {
   if (s.sessionId && s.sessionId !== state.sessionId) {
     state.usage = { input: 0, output: 0, cost: 0, requests: 0 };
     state.usageBySpeaker = new Map();
+    state.fileActivity = new Set();
     state.ctxWarned = false;
     renderUsage();
   }
@@ -1175,6 +1212,7 @@ function handleProfileEvent(pid, event) {
     }
     case "tool_execution_start": {
       if (!p) break;
+      trackFileActivity(event.toolName, event.args);
       const live = ensureProfileAssistant(p);
       upsertToolCardIn(live, event.toolCallId, event.toolName, (card) => {
         card.argEl.textContent = summarizeArgs(event.args);
@@ -1394,7 +1432,29 @@ async function loadTreeDir(dir, container) {
 
 async function refreshDock() {
   if ($("dock").classList.contains("hidden")) return;
-  if (state.dockTab === "files") await loadTreeDir(".", $("file-tree"));
+  if (state.dockTab === "files") {
+    await loadTreeDir(".", $("file-tree"));
+    renderFileActivity();
+  }
+}
+
+function renderFileActivity() {
+  const tree = $("file-tree");
+  if (!tree || !state.fileActivity.size) return;
+  const head = document.createElement("div");
+  head.className = "fa-head";
+  head.innerHTML = `<div class="side-label">Touched this session (${state.fileActivity.size})</div>`;
+  tree.prepend(head);
+  const list = document.createElement("div");
+  list.className = "fa-list";
+  for (const p of [...state.fileActivity].slice(-20).reverse()) {
+    const row = document.createElement("div");
+    row.className = "tree-row";
+    row.innerHTML = `<span class="tw">✎</span><span class="fname">${esc(p)}</span>`;
+    row.addEventListener("click", () => openPreview(p));
+    list.appendChild(row);
+  }
+  head.after(list);
 }
 
 async function openPreview(relPath) {
@@ -1579,6 +1639,11 @@ const PALETTE_ACTIONS = [
   } },
   { title: "Export chat as markdown", kw: "export save markdown download", run: () => exportChat() },
   { title: "Open shell panel", kw: "terminal shell command run", run: () => { toggleDock(true); document.querySelector('.dock-tab[data-tab="shell"]').click(); } },
+  { title: "Show files touched this session", kw: "changed files activity edits session", run: () => {
+    toggleDock(true);
+    document.querySelector('.dock-tab[data-tab="files"]').click();
+    if (!state.fileActivity.size) showNotice("No files touched yet this session.");
+  } },
 ];
 
 let paletteSel = 0;

@@ -9,6 +9,10 @@
 ## In progress
 - (none)
 
+## Ideas from research round 2 (arxiv)
+- AI-generated views (authorship/revision paper) → DONE as file-activity tracker ("Touched this session" in Files tab)
+- Long-term bot memory (SGMem/MemRouter papers) → partially covered by group-context replay; candidate: persist bot direct-chat history and seed on rebuild
+
 ## Ideas from research (arxiv + product scans)
 - After-Action Review (arxiv: shared human-AI mental model alignment): one-click "Review" action asking a bot to produce a structured AAR of its just-finished task (goal, actions, result, risks)
 - Self-healing orchestration (arxiv: self-healing agentic orchestrators): one-click retry with error context when a bot/main run fails

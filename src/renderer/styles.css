@@ -544,3 +544,7 @@ body.light #transcript .tool-card { background: #fafafc; }
 
 #xterm-host { flex: 1; min-height: 0; padding: 4px; }
 #line-shell { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+
+.fa-head { margin-top: 2px; }
+.fa-list { margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.fa-list .tree-row .tw { color: var(--warn); }

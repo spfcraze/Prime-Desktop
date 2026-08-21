@@ -296,6 +296,21 @@ app.whenReady().then(async () => {
         `);
         console.log("[prime-desktop] diff dump:", JSON.stringify(diffDump));
 
+        // Verify file-activity tracking.
+        const faDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            trackFileActivity("edit", { path: "src/renderer/app.js" });
+            trackFileActivity("bash", { command: "cat README.md" });
+            toggleDock(true);
+            document.querySelector('.dock-tab[data-tab="files"]').click();
+            await new Promise((r) => setTimeout(r, 700));
+            const headText = document.querySelector(".fa-head .side-label")?.textContent ?? "";
+            const rows = document.querySelectorAll(".fa-list .tree-row").length;
+            return { headText, rows, total: state.fileActivity.size };
+          })()
+        `);
+        console.log("[prime-desktop] fa dump:", JSON.stringify(faDump));
+
         // Verify real terminal (xterm + node-pty).
         const termDump = await win.webContents.executeJavaScript(`
           (async () => {
