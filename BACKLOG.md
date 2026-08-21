@@ -33,6 +33,7 @@
 - [x] 2026-08-21 README feature list completed (welcome, handoff, synthesis, mute, zoom, export shortcut); stale 0.1.0 artifacts removed
 
 ## Bug fixes (watcher turn)
+- [x] 2026-08-21 ⏳ working indicator now appears immediately when a DM starts or the continue button is used (two missed renderProfileList calls)
 - [x] 2026-08-21 DM replies were silently LOST if the user switched views before the reply finalized (live bubble gone → early return skipped logging). finalizeProfileMessage now always logs first, renders only when a live bubble exists; DM unread badge verified working
 - [x] 2026-08-21 hideMentionMenu/showMentionMenu crashed after any dynamic menu cleanup removed the static #mention-menu (null classList) — all accesses guarded, dynamic menus tagged data-dynamic; concurrent-round + empty-group guards verified working again
 - [x] 2026-08-21 Transcript search skipped sessions from other working directories (over-zealous path confinement on trusted listAll metadata) — now scans all sessions with a .jsonl sanity check; verified 12 matches for a common term

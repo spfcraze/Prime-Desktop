@@ -589,6 +589,7 @@ async function sendDmPrompt(text, images) {
   addUserBubble(text, images);
   dmActivePid = p.id;
   setStreaming(true);
+  renderProfileList();
   const ctx = dmContextFor(p.id);
   const prompt = (ctx ? ctx + "\n\n" : "") +
     "Continue this private 1:1 conversation. You have full tools and share the working directory.";
@@ -680,6 +681,7 @@ function ensureProfileAssistant(p) {
       if (dmActivePid) { showNotice(`@${p.name} is still working.`, true); return; }
       dmActivePid = p.id;
       setStreaming(true);
+      renderProfileList();
       api.invoke("profile:prompt", p.id, "Continue your previous task from where you left off.")
         .then((res) => {
           if (!res.ok) { showNotice(`@${p.name}: ${res.error}`, true); dmActivePid = null; setStreaming(false); }
