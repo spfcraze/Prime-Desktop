@@ -141,9 +141,11 @@ async function sendPrompt() {
       }
     }
     if (state.parallelPending.size === 0) { state.roundActive = false; setStreaming(false); }
+    renderProfileList();
     return;
   }
   state.roundQueue = [...mentions];
+  renderProfileList();
   runRound(images);
 }
 
@@ -174,6 +176,9 @@ function renderProfileList() {
         <button data-act="del" title="Delete">✕</button>
       </span>`;
     if (p.muted) b.style.opacity = "0.55";
+    const working = state.roundQueue.includes(p.id) || state.parallelPending.has(p.id)
+      || state.activeProfileId === p.id || dmActivePid === p.id;
+    if (working) b.innerHTML += '<span class="bot-working" title="working now">⏳</span>';
     if (dmUnread.has(p.id)) b.innerHTML += '<span class="dm-unread" title="New DM reply">●</span>';
     b.addEventListener("click", (e) => {
       const act = e.target?.dataset?.act;
@@ -776,6 +781,7 @@ function handleProfileEvent(pid, event) {
           if (state.synthesis) { runSynthesis(); return; }
           state.roundActive = false;
           setStreaming(false);
+          renderProfileList();
         }
       } else if (state.activeProfileId === pid || dmActivePid === pid) {
         if (!document.hasFocus() && p2) notifyDone(`@${p2.name} finished`, `${p2.name} completed its reply.`);
@@ -784,6 +790,7 @@ function handleProfileEvent(pid, event) {
         state.activeProfileId = null;
         dmActivePid = wasDm ? null : dmActivePid;
         setStreaming(false);
+        renderProfileList();
         if (!wasDm) runRound(); // next mentioned bot, or finishes the round
       }
       break;

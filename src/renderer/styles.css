@@ -584,3 +584,5 @@ body.light #transcript .tool-card { background: #fafafc; }
 .act-time { flex: none; font-family: var(--mono); font-size: 10.5px; color: var(--text-faint); }
 .act-who { flex: none; font-weight: 600; color: var(--text); white-space: nowrap; }
 .act-text { color: var(--text-dim); overflow-wrap: anywhere; }
+
+.bot-working { color: var(--warn); margin-left: 6px; }

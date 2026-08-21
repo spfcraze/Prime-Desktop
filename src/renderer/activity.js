@@ -15,7 +15,12 @@ function recordActivity(entry) {
   };
   activityFeed.push(item);
   if (activityFeed.length > ACTIVITY_CAP) activityFeed.splice(0, activityFeed.length - ACTIVITY_CAP);
-  if (state.dockTab === "activity" && !$("dock").classList.contains("hidden")) renderActivity();
+  // throttle: tool events can arrive in bursts; re-render at most every 400ms
+  if (state.dockTab === "activity" && !$("dock").classList.contains("hidden")) {
+    if (!renderActivity._pending) {
+      renderActivity._pending = setTimeout(() => { renderActivity._pending = null; renderActivity(); }, 400);
+    }
+  }
 }
 
 function activityTime(ts) {

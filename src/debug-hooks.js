@@ -319,6 +319,22 @@ export async function runDebugHooks(win) {
         `);
         console.log("[prime-desktop] cc dump:", JSON.stringify(ccDump));
 
+        // Verify bot working indicator.
+        const wkDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            setView("group");
+            state.roundQueue = [state.profiles[0].id];
+            renderProfileList();
+            const item = document.querySelector("#profile-list .profile-item");
+            const shown = item ? item.innerHTML.includes("bot-working") : false;
+            state.roundQueue = [];
+            renderProfileList();
+            const cleared = !document.querySelector("#profile-list .bot-working");
+            return { shown, cleared };
+          })()
+        `);
+        console.log("[prime-desktop] wk dump:", JSON.stringify(wkDump));
+
         // Verify DM unread badge.
         const unDump = await win.webContents.executeJavaScript(`
           (async () => {
