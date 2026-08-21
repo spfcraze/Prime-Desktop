@@ -130,6 +130,7 @@ export class AgentHost {
       cwd: this.runtime?.cwd,
       sessionId: s?.sessionId,
       sessionFile: s?.sessionFile,
+      sessionName: s?.sessionName ?? null,
       isStreaming: s?.isStreaming ?? false,
       model: model ? {
         provider: model.provider, id: model.id, name: model.name ?? model.id,

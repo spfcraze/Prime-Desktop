@@ -26,6 +26,7 @@ const state = {
   fanoutStartIdx: 0,     // groupLog index where the current fan-out began
   parallelPending: new Set(), // profile ids still working in parallel mode
   usage: { input: 0, output: 0, cost: 0, requests: 0 },
+  usageBySpeaker: new Map(), // name -> {input, output, cost, requests}
   tts: false,
   dockTab: "files",
   attachments: [],     // { name, dataUrl } pending composer images
@@ -129,12 +130,20 @@ function renderLiveText(la) {
   scrollBottom(false);
 }
 
-function trackUsage(usage) {
+function trackUsage(usage, speaker) {
   if (!usage) return;
   state.usage.input += usage.input ?? 0;
   state.usage.output += usage.output ?? 0;
   state.usage.cost += usage.cost?.total ?? 0;
   state.usage.requests += 1;
+  if (speaker) {
+    const s = state.usageBySpeaker.get(speaker) ?? { input: 0, output: 0, cost: 0, requests: 0 };
+    s.input += usage.input ?? 0;
+    s.output += usage.output ?? 0;
+    s.cost += usage.cost?.total ?? 0;
+    s.requests += 1;
+    state.usageBySpeaker.set(speaker, s);
+  }
   renderUsage();
 }
 
@@ -205,7 +214,7 @@ function finalizeAssistant(message) {
   const la = state.liveAssistant;
   state.liveAssistant = null;
   if (!la) return;
-  trackUsage(message?.usage);
+  trackUsage(message?.usage, "assistant");
   // Re-render authoritatively from the finalized message.
   const parts = Array.isArray(message?.content) ? message.content : [];
   const thinkParts = parts.filter((p) => p.type === "thinking");
@@ -471,8 +480,17 @@ function handleEvent(payload) {
 }
 
 /* ---------- state / chrome ---------- */
+function updateWindowTitle() {
+  try {
+    const base = "prime-agent";
+    const sess = state.sessionName || (state.mainMessages?.[0] ? String(state.mainMessages[0].content?.filter?.((c) => c.type === "text").map((c) => c.text).join(" ") || "").slice(0, 40) : "");
+    document.title = (state.streaming ? "● " : "") + base + (sess ? ` — ${sess}` : "");
+  } catch {}
+}
+
 function setStreaming(v) {
   state.streaming = v;
+  updateWindowTitle();
   $("stop-btn").classList.toggle("hidden", !v);
   $("send-btn").classList.toggle("hidden", v);
   updateStatusDot();
@@ -497,12 +515,15 @@ function applyState(s) {
   if (!s?.ok) return;
   if (s.sessionId && s.sessionId !== state.sessionId) {
     state.usage = { input: 0, output: 0, cost: 0, requests: 0 };
+    state.usageBySpeaker = new Map();
     state.ctxWarned = false;
     renderUsage();
   }
   state.cwd = s.cwd;
   state.sessionId = s.sessionId;
   state.sessionFile = s.sessionFile;
+  state.sessionName = s.sessionName ?? null;
+  updateWindowTitle();
   $("cwd-label").textContent = s.cwd ?? "";
   $("cwd-chip").textContent = s.cwd ?? "~";
   $("cwd-chip").title = s.cwd ?? "";
@@ -1096,7 +1117,7 @@ function finalizeProfileMessage(pid, message) {
   if (!live) return;
   const parts = Array.isArray(message?.content) ? message.content : [];
   const text = parts.filter((c) => c.type === "text").map((c) => c.text).join("\n");
-  trackUsage(message?.usage);
+  trackUsage(message?.usage, p?.name ?? pid);
   live.textEl.innerHTML = text ? md(text) : "<em>(no text reply)</em>";
   decorateCodeBlocks(live.bubble);
   speakText(text);
@@ -1503,6 +1524,13 @@ const PALETTE_ACTIONS = [
   { title: "New bot profile", kw: "bot profile create", run: () => openProfileModal() },
   { title: "Toggle voice readout (TTS)", kw: "tts voice speak sound", run: () => $("tts-btn").click() },
   { title: "Toggle fan-out mode", kw: "parallel round fanout", run: () => $("fanout-toggle").click() },
+  { title: "Closing summary of the group work", kw: "closing summary wrap up review loop group", run: () => {
+    if (state.view !== "group") setView("group");
+    const bot = activeProfiles()[0];
+    if (!bot) { showNotice("No bots available", true); return; }
+    input.value = `@${bot.name} Post a short closing summary of the group's work so far: what was done, which decisions were made, what is still open. Address it to the user.`;
+    sendPrompt();
+  } },
   { title: "After-action review of this session", kw: "review retrospective aar summary what happened", run: () => {
     if (state.view !== "main") setView("main");
     input.value = "Produce a concise after-action review of the work in this session so far: (1) goal(s), (2) actions taken including files changed, (3) result and how it was verified, (4) risks and recommended next steps.";
@@ -1684,7 +1712,10 @@ window.addEventListener("keydown", (e) => {
     return;
   }
   const k = e.key.toLowerCase();
-  if (k === "k") { e.preventDefault(); openPalette(); }
+  if (k === "=" || k === "+") { e.preventDefault(); api.setZoom(0.5); }
+  else if (k === "-") { e.preventDefault(); api.setZoom(-0.5); }
+  else if (k === "0") { e.preventDefault(); api.setZoom(0); }
+  else if (k === "k") { e.preventDefault(); openPalette(); }
   else if (k === "f" && !$("search-bar").classList.contains("hidden")) { e.preventDefault(); $("search-input").focus(); }
   else if (k === "f") { e.preventDefault(); toggleSearch(true); }
   else if (k === "n") { e.preventDefault(); $("new-chat").click(); }
@@ -1755,6 +1786,14 @@ $("shell-input").addEventListener("keydown", (e) => {
 /* ================= export chat ================= */
 function transcriptToMarkdown() {
   const lines = [`# prime-desktop chat export`, ``, `- Date: ${new Date().toISOString()}`, `- Working directory: ${state.cwd ?? "?"}`, ``];
+  if (state.usageBySpeaker.size) {
+    lines.push(`## Token usage by participant`, ``, `| participant | input | output | cost | responses |`, `|---|---|---|---|---|`);
+    const fmt = (n) => n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(n);
+    for (const [name, s] of state.usageBySpeaker) {
+      lines.push(`| ${name} | ${fmt(s.input)} | ${fmt(s.output)} | $${s.cost.toFixed(4)} | ${s.requests} |`);
+    }
+    lines.push(``);
+  }
   if (state.view === "group") {
     lines.push(`## Group chat`, ``);
     for (const m of groupLog) {

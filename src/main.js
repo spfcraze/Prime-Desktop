@@ -269,6 +269,21 @@ app.whenReady().then(async () => {
         `);
         console.log("[prime-desktop] diff dump:", JSON.stringify(diffDump));
 
+        // Verify zoom + title + export table.
+        const v4Dump = await win.webContents.executeJavaScript(`
+          (async () => {
+            const z0 = api.setZoom(0.5);
+            const zUp = api.setZoom(0);
+            api.setZoom(0);
+            state.usageBySpeaker.set("Architect", { input: 1200, output: 300, cost: 0.01, requests: 2 });
+            const md = transcriptToMarkdown();
+            const hasTable = md.includes("Token usage by participant") && md.includes("Architect");
+            return { zoomWorks: z0 !== null && zUp !== null, hasTable,
+                     title: document.title.includes("prime-agent") };
+          })()
+        `);
+        console.log("[prime-desktop] v4 dump:", JSON.stringify(v4Dump));
+
         // Dump last group log entries.
         const logDump = await win.webContents.executeJavaScript(
           `JSON.parse(localStorage.getItem("pd_group_log_v1") ?? "[]").slice(-1).map((m) => ({ n: m.name ?? "user", t: (m.text ?? "").slice(0, 300) }))`

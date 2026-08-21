@@ -1,7 +1,14 @@
-const { contextBridge, ipcRenderer } = require("electron");
+const { contextBridge, ipcRenderer, webFrame } = require("electron");
 
 contextBridge.exposeInMainWorld("primeDesktop", {
   invoke: (channel, ...args) => ipcRenderer.invoke(channel, ...args),
+  setZoom: (delta) => {
+    try {
+      if (delta === 0) webFrame.setZoomLevel(0);
+      else webFrame.setZoomLevel(webFrame.getZoomLevel() + delta);
+      return webFrame.getZoomLevel();
+    } catch { return null; }
+  },
   onCmdEvent: (callback) => {
     const handler = (_event, payload) => callback(payload);
     ipcRenderer.on("cmd:event", handler);

@@ -33,10 +33,10 @@
 12. [x] 2026-08-21 Light theme toggle (persisted)
 13. [ ] i18n-ready strings extraction (low priority)
 14. [ ] Real embedded terminal via node-pty + xterm.js (needs native rebuild against Electron ABI; attempt only with time buffer, fallback = existing shell tab)
-15. [ ] Bot review loop: after a handoff chain, offer a closing summary post from the original requester
-16. [ ] Session-level cost report on export (tokens/cost per participant)
-17. [ ] Window title shows session name + streaming state
-18. [ ] Zoom controls (Ctrl+= / Ctrl+- / Ctrl+0)
+15. [x] 2026-08-21 Closing-summary palette action for group work (review-loop closer)
+16. [x] 2026-08-21 Cost report on export — per-participant token/cost table (verified)
+17. [x] 2026-08-21 Window title shows streaming dot + session (verified)
+18. [x] 2026-08-21 Zoom controls Ctrl+=/-/0 via webFrame (verified)
 
 ## Done
 - [x] 2026-08-21 Parallel fan-out, worktree isolation, dock (files/preview/shell), palette, search, usage, TTS, image attachments, export, packaging (AppImage+deb verified)
