@@ -543,6 +543,9 @@ function syncBotSchedules() {
         dmActivePid = p.id;
         setStreaming(true);
         renderProfileList();
+        if (typeof recordActivity === "function") {
+          recordActivity({ pid: p.id, text: `scheduled check-in fired (every ${mins} min)` });
+        }
         await api.invoke("profile:prompt", p.id, prompt);
       } catch (err) {
         showNotice(`@${p.name} schedule: ${String(err?.message ?? err)}`, true);
