@@ -114,6 +114,19 @@ export async function runDebugHooks(win) {
         `);
         console.log("[prime-desktop] fe dump:", JSON.stringify(feDump));
 
+        // Verify new-chat label + badge tooltip.
+        const lblDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            setView("group");
+            const groupLabel = document.getElementById("new-chat").textContent;
+            setView("main");
+            const mainLabel = document.getElementById("new-chat").textContent;
+            const badge = document.querySelector(".msg-profile .pf-badge");
+            return { groupLabel, mainLabel, badgeTitle: badge ? badge.title : null };
+          })()
+        `);
+        console.log("[prime-desktop] lbl dump:", JSON.stringify(lblDump));
+
         // Verify session list empty state.
         const esDump = await win.webContents.executeJavaScript(`
           (async () => {

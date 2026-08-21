@@ -179,6 +179,26 @@ test("remote-input: rejects without token, applies with token", async () => {
   delete process.env.PRIME_DESKTOP_ALLOW_EVAL;
   const evalRes = await post({ eval: "1+1" }, "testtoken123");
   assert.equal(evalRes.body.ok, false, "eval disabled by default");
+  // verify exact injected payloads per event type
+  const types = injected.map((e) => e.type);
+  assert.ok(types.includes("mouseDown") && types.includes("mouseUp"), "click pair injected");
+  const click = injected.find((e) => e.type === "mouseDown");
+  assert.deepEqual([click.x, click.y, click.button, click.clickCount], [5, 6, "left", 1]);
+  assert.ok(types.includes("keyDown") && injected.some((e) => e.keyCode === "Enter"), "key injected");
+  server.close();
+  delete process.env.PRIME_DESKTOP_INPUT_TOKEN;
+});
+test("remote-input: text event emits one char event per character", async () => {
+  process.env.PRIME_DESKTOP_INPUT_TOKEN = "tok";
+  const chars = [];
+  const stub = { isDestroyed: () => false, webContents: { sendInputEvent: (e) => chars.push(e.keyCode) } };
+  const server = startRemoteInput(stub, 0);
+  await new Promise((r) => setTimeout(r, 120));
+  const addr = server.address();
+  await fetch(`http://127.0.0.1:${addr.port}/input`, { method: "POST",
+    headers: { "Content-Type": "application/json", "x-auth": "tok" },
+    body: JSON.stringify({ type: "text", text: "ab" }) });
+  assert.deepEqual(chars, ["a", "b"]);
   server.close();
   delete process.env.PRIME_DESKTOP_INPUT_TOKEN;
 });

@@ -29,6 +29,9 @@
 - [x] 2026-08-21 README now embeds a real screenshot; version bumped to 0.3.0
 
 ## Code health (watcher turn)
+- [x] 2026-08-21 Remote-input payload tests (click pair coords/button/count, per-char text events) — 26 tests total
+- [x] 2026-08-21 Bot badge tooltip now includes per-bot session usage (tokens/cost/replies)
+- [x] 2026-08-21 New-chat button label switches to "Clear group chat" in group view
 - [x] 2026-08-21 Remote-control page: wheel/move events coalesced (only latest in flight) — prevents queue floods during fast scrolling
 - [x] 2026-08-21 Session list shows an explicit empty state ("no matching sessions" / "no sessions yet") instead of a blank panel
 - [x] 2026-08-21 Deps: 0 vulnerabilities; electron 43.4.1 current; marked stays at 15 (v18 UMD issue documented)

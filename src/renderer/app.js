@@ -690,6 +690,7 @@ function setView(view) {
   state.view = view;
   $("group-toggle").classList.toggle("active", view === "group");
   $("fanout-toggle").classList.toggle("hidden", view !== "group");
+  $("new-chat").textContent = view === "group" ? "Clear group chat" : "+ New chat";
   $("synth-toggle").classList.toggle("hidden", view !== "group" || state.fanout !== "parallel");
   if (view === "group") {
     tInner.innerHTML = "";
