@@ -784,6 +784,39 @@ function mentionProfile(p) {
   autoresize();
 }
 
+function chooseHandoffTarget(source, live) {
+  const others = state.profiles.filter((x) => x.id !== source.id);
+  if (!others.length) { showNotice("No other bots to hand off to", true); return; }
+  const text = live?.textEl?.innerText?.trim();
+  if (!text) { showNotice("Nothing to hand off yet", true); return; }
+  const menu = document.createElement("div");
+  menu.className = "mention-menu";
+  menu.style.left = "50%";
+  menu.style.transform = "translateX(-50%)";
+  menu.style.top = "40%";
+  menu.style.bottom = "auto";
+  for (const target of others) {
+    const b = document.createElement("button");
+    b.className = "mention-item";
+    b.innerHTML = `<span class="pf-dot" style="background:${target.color}"></span><span>Hand off to ${(target.emoji ?? "") + " " + target.name}</span>`;
+    b.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      menu.remove();
+      input.value = `@${target.name} Please review and continue the work from @${source.name}'s last reply:\n\n${text.slice(0, 4000)}`;
+      sendPrompt();
+    });
+    menu.appendChild(b);
+  }
+  const close = document.createElement("button");
+  close.className = "mention-item";
+  close.textContent = "Cancel";
+  close.addEventListener("mousedown", (e) => { e.preventDefault(); menu.remove(); });
+  menu.appendChild(close);
+  document.body.appendChild(menu);
+  const dismiss = (e) => { if (!menu.contains(e.target)) { menu.remove(); document.removeEventListener("mousedown", dismiss); } };
+  setTimeout(() => document.addEventListener("mousedown", dismiss), 0);
+}
+
 async function mergeWorktree(p) {
   if (!confirm(`Merge @${p.name}'s worktree changes into the main working tree?`)) return;
   const res = await api.invoke("profile:worktree:merge", p.id);
@@ -958,6 +991,12 @@ function ensureProfileAssistant(p) {
   const badge = document.createElement("div");
   badge.className = "pf-badge";
   badge.innerHTML = `<span class="pf-dot" style="background:${p.color}"></span>${esc((p.emoji ?? "") + " " + p.name)}`;
+  const handoff = document.createElement("button");
+  handoff.className = "handoff-btn";
+  handoff.title = "Hand this reply to another bot to continue the work";
+  handoff.textContent = "➦ hand off";
+  handoff.addEventListener("click", () => chooseHandoffTarget(p, live));
+  badge.appendChild(handoff);
   const b = document.createElement("div");
   b.className = "bubble";
   const textEl = document.createElement("div");
@@ -1382,6 +1421,11 @@ const PALETTE_ACTIONS = [
   { title: "New bot profile", kw: "bot profile create", run: () => openProfileModal() },
   { title: "Toggle voice readout (TTS)", kw: "tts voice speak sound", run: () => $("tts-btn").click() },
   { title: "Toggle fan-out mode", kw: "parallel round fanout", run: () => $("fanout-toggle").click() },
+  { title: "After-action review of this session", kw: "review retrospective aar summary what happened", run: () => {
+    if (state.view !== "main") setView("main");
+    input.value = "Produce a concise after-action review of the work in this session so far: (1) goal(s), (2) actions taken including files changed, (3) result and how it was verified, (4) risks and recommended next steps.";
+    sendPrompt();
+  } },
   { title: "Export chat as markdown", kw: "export save markdown download", run: () => exportChat() },
   { title: "Open shell panel", kw: "terminal shell command run", run: () => { toggleDock(true); document.querySelector('.dock-tab[data-tab="shell"]').click(); } },
 ];
@@ -1467,6 +1511,15 @@ $("tts-btn").addEventListener("click", () => {
   try { localStorage.setItem("pd_tts", state.tts ? "1" : "0"); } catch {}
 });
 try { if (localStorage.getItem("pd_tts") === "1") $("tts-btn").click(); } catch {}
+
+/* theme toggle */
+function setTheme(light) {
+  document.body.classList.toggle("light", light);
+  $("theme-toggle").textContent = light ? "🌙" : "☀️";
+  try { localStorage.setItem("pd_theme", light ? "light" : "dark"); } catch {}
+}
+try { setTheme(localStorage.getItem("pd_theme") === "light"); } catch {}
+$("theme-toggle").addEventListener("click", () => setTheme(!document.body.classList.contains("light")));
 
 /* desktop notifications */
 let notifyOn = true;

@@ -269,6 +269,27 @@ app.whenReady().then(async () => {
         `);
         console.log("[prime-desktop] diff dump:", JSON.stringify(diffDump));
 
+        // Verify theme, handoff buttons, AAR action.
+        const v3Dump = await win.webContents.executeJavaScript(`
+          (async () => {
+            document.getElementById("theme-toggle").click();
+            const lightOn = document.body.classList.contains("light");
+            const bg = getComputedStyle(document.body).getPropertyValue("--bg").trim();
+            document.getElementById("theme-toggle").click();
+            const darkBg = getComputedStyle(document.body).getPropertyValue("--bg").trim();
+            setView("group");
+            await new Promise((r) => setTimeout(r, 300));
+            const handoffs = document.querySelectorAll(".handoff-btn").length;
+            setView("main");
+            openPalette();
+            const items = [...document.querySelectorAll("#palette-list .palette-item")].map((x) => x.textContent);
+            const hasAar = items.some((t) => t.includes("After-action review"));
+            closePalette();
+            return { lightOn, bgChanged: bg !== darkBg, handoffs, hasAar };
+          })()
+        `);
+        console.log("[prime-desktop] v3 dump:", JSON.stringify(v3Dump));
+
         // Verify syntax highlighting.
         const hljsDump = await win.webContents.executeJavaScript(`
           (async () => {

@@ -495,3 +495,29 @@ mark.find.current { background: var(--warn); color: #101014; }
 .keys { border-collapse: collapse; font-size: 13px; }
 .keys td { padding: 5px 14px 5px 0; color: var(--text-dim); }
 .keys td:first-child { font-family: var(--mono); color: var(--text); white-space: nowrap; }
+
+.handoff-btn {
+  background: transparent; border: 1px solid var(--border); color: var(--text-faint);
+  border-radius: 6px; font-size: 10.5px; padding: 1px 7px; cursor: pointer;
+  margin-left: 8px; opacity: 0; transition: opacity 0.15s; font-family: var(--sans);
+}
+.msg-profile:hover .handoff-btn { opacity: 1; }
+.handoff-btn:hover { color: var(--text); border-color: var(--accent); }
+
+/* ---------- light theme ---------- */
+body.light {
+  --bg: #f7f7fa;
+  --bg-raised: #ffffff;
+  --bg-hover: #ededf2;
+  --border: #d8d8e2;
+  --text: #1c1c24;
+  --text-dim: #55555f;
+  --text-faint: #8a8a96;
+  --accent: #6a58e8;
+  --accent-soft: rgba(106, 88, 232, 0.10);
+  --danger: #c93a3a;
+  --ok: #1e9e63;
+  --warn: #b07f1e;
+}
+body.light .bubble pre, body.light #preview-content pre { background: #f0f0f4; }
+body.light #transcript .tool-card { background: #fafafc; }
