@@ -310,22 +310,7 @@ function renderToolResult(card, text, isError) {
 }
 
 function upsertToolCard(toolCallId, toolName, mutate) {
-  let card = state.liveTools.get(toolCallId);
-  if (!card || !card.el.isConnected) {
-    const d = document.createElement("details");
-    d.className = "tool-card";
-    const status = document.createElement("span");
-    status.className = "tool-status running";
-    status.textContent = "running…";
-    d.innerHTML = `<summary><span class="tool-name">${esc(toolName)}</span><span class="tool-arg"></span></summary><div class="tool-body"></div>`;
-    d.querySelector("summary").appendChild(status);
-    tInner.appendChild(d);
-    card = { el: d, bodyEl: d.querySelector(".tool-body"), statusEl: status, argEl: d.querySelector(".tool-arg"), output: "", toolName };
-    state.liveTools.set(toolCallId, card);
-    scrollBottom(false);
-  }
-  mutate(card);
-  return card;
+  return upsertToolCardIn({ bubble: tInner, tools: state.liveTools }, toolCallId, toolName, mutate);
 }
 
 function toolResultPreview(result) {
@@ -613,7 +598,13 @@ async function refreshSessions() {
   state.sessions = res.data ?? [];
   const list = $("session-list");
   list.innerHTML = "";
-  const pinned = getPinned();
+  let pinned = getPinned();
+  const livePaths = new Set(state.sessions.map((s) => s.path));
+  const stale = [...pinned].filter((p) => !livePaths.has(p));
+  if (stale.length) {
+    pinned = new Set([...pinned].filter((p) => livePaths.has(p)));
+    try { localStorage.setItem("pd_pinned", JSON.stringify([...pinned])); } catch {}
+  }
   const query = ($("session-filter")?.value ?? "").trim().toLowerCase();
   const pool = state.sessions.filter((s) => {
     if (!query) return true;

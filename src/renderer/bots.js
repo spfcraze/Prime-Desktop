@@ -546,7 +546,7 @@ function upsertToolCardIn(live, toolCallId, toolName, mutate) {
     d.innerHTML = `<summary><span class="tool-name">${esc(toolName)}</span><span class="tool-arg"></span></summary><div class="tool-body"></div>`;
     d.querySelector("summary").appendChild(status);
     live.bubble.appendChild(d);
-    card = { el: d, bodyEl: d.querySelector(".tool-body"), statusEl: status, argEl: d.querySelector(".tool-arg"), toolName };
+    card = { el: d, bodyEl: d.querySelector(".tool-body"), statusEl: status, argEl: d.querySelector(".tool-arg"), toolName, output: "" };
     live.tools.set(toolCallId, card);
     scrollBottom(false);
   }
