@@ -178,8 +178,39 @@ app.whenReady().then(async () => {
           const idx = text.indexOf(term);
           if (idx === -1) continue;
           const raw = buf.toString("utf8");
-          const ridx = raw.toLowerCase().indexOf(term);
-          const snippet = raw.slice(Math.max(0, ridx - 80), ridx + 120).replace(/\s+/g, " ");
+          const lower = raw.toLowerCase();
+          // Prefer a human-readable snippet: parse the matching JSONL line and
+          // pull its text fields; fall back to a raw slice.
+          let snippet = "";
+          const lines = raw.split("\n");
+          let acc = 0;
+          for (const line of lines) {
+            const lineStart = acc;
+            acc += line.length + 1;
+            if (lineStart <= idx && idx < lineStart + line.length) {
+              try {
+                const obj = JSON.parse(line);
+                const texts = [];
+                const walk = (v) => {
+                  if (typeof v === "string" && v.length > 20) texts.push(v);
+                  else if (Array.isArray(v)) v.forEach(walk);
+                  else if (v && typeof v === "object") Object.values(v).forEach(walk);
+                };
+                walk(obj);
+                const joined = texts.join(" ").toLowerCase();
+                const tidx = joined.indexOf(term);
+                if (tidx !== -1) {
+                  const hit = texts.join(" ").slice(Math.max(0, tidx - 60), tidx + 140);
+                  snippet = hit.replace(/\s+/g, " ");
+                }
+              } catch { /* not JSON on this line */ }
+              break;
+            }
+          }
+          if (!snippet) {
+            const ridx = lower.indexOf(term);
+            snippet = raw.slice(Math.max(0, ridx - 80), ridx + 120).replace(/\s+/g, " ");
+          }
           matches.push({ path: info.path, title: info.firstMessage?.slice(0, 70) ?? info.id, snippet });
         } catch { /* unreadable session: skip */ }
       }
