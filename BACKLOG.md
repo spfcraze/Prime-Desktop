@@ -29,6 +29,7 @@
 - [x] 2026-08-21 README now embeds a real screenshot; version bumped to 0.3.0
 
 ## Code health (watcher turn)
+- [x] 2026-08-21 RustDesk incident follow-up: verified zero leftover processes/autostart/ports from our work; added unit test for remote-input token gate (24 tests total). No display/stream processes started this turn — user's RustDesk connectivity issue was not caused by anything in this environment (no rustdesk process ever existed here; all pkill patterns were narrowly scoped).
 - [x] 2026-08-21 Unified duplicated tool-card builders (upsertToolCard now delegates to upsertToolCardIn; fixed missing output field init found during unification)
 - [x] 2026-08-21 Removed dead refreshState(); stale pinned-session entries pruned automatically
 - [x] 2026-08-21 ProfileManager unit tests (config cleaning, validation, persistence, botCwd) — 23 tests total

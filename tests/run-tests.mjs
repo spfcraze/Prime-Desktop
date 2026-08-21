@@ -146,5 +146,42 @@ test("profiles: botCwd validates existence", () => {
   assert.equal(pm3.botCwd({}), "/tmp/pd-stub-cwd"); // falls back to app cwd
 });
 
+// 6. remote-input bridge: token gate + event injection (stub window, ephemeral port)
+const { startRemoteInput } = await import(path.join(root, "src/remote-input.js"));
+const injected = [];
+const stubWin = {
+  isDestroyed: () => false,
+  webContents: { sendInputEvent: (ev) => injected.push(ev) },
+};
+test("remote-input: rejects without token, applies with token", async () => {
+  process.env.PRIME_DESKTOP_INPUT_TOKEN = "testtoken123";
+  const server = startRemoteInput(stubWin, 0); // port 0 = OS-assigned ephemeral
+  await new Promise((r) => setTimeout(r, 150));
+  const addr = server.address();
+  const url = `http://127.0.0.1:${addr.port}/input`;
+  const post = async (body, tok) => {
+    const headers = { "Content-Type": "application/json" };
+    if (tok) headers["x-auth"] = tok;
+    try {
+      const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(body) });
+      return { status: res.status, body: await res.json() };
+    } catch (err) { return { status: 0, err: String(err) }; }
+  };
+  const noTok = await post({ type: "click", x: 1, y: 1 });
+  assert.equal(noTok.status, 401, "missing token must 401");
+  assert.equal(injected.length, 0, "no events injected without token");
+  const badTok = await post({ type: "click", x: 1, y: 1 }, "wrong");
+  assert.equal(badTok.status, 401, "wrong token must 401");
+  const ok = await post([{ type: "click", x: 5, y: 6 }, { type: "key", keyCode: "Enter" }], "testtoken123");
+  assert.equal(ok.status, 200, "valid token accepted");
+  assert.ok(injected.length >= 3, "events injected with valid token");
+  // eval double-gate: even with a valid token it is off unless ALLOW_EVAL=1
+  delete process.env.PRIME_DESKTOP_ALLOW_EVAL;
+  const evalRes = await post({ eval: "1+1" }, "testtoken123");
+  assert.equal(evalRes.body.ok, false, "eval disabled by default");
+  server.close();
+  delete process.env.PRIME_DESKTOP_INPUT_TOKEN;
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
