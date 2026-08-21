@@ -612,19 +612,40 @@ async function refreshState() {
   if (res.ok) applyState(res.data);
 }
 
+function getPinned() {
+  try { return new Set(JSON.parse(localStorage.getItem("pd_pinned") ?? "[]")); } catch { return new Set(); }
+}
+
+function togglePin(path) {
+  const pinned = getPinned();
+  if (pinned.has(path)) pinned.delete(path); else pinned.add(path);
+  try { localStorage.setItem("pd_pinned", JSON.stringify([...pinned])); } catch {}
+  refreshSessions();
+}
+
 async function refreshSessions() {
   const res = await api.invoke("sessions:list");
   if (!res.ok) return;
   state.sessions = res.data ?? [];
   const list = $("session-list");
   list.innerHTML = "";
-  for (const s of state.sessions) {
+  const pinned = getPinned();
+  const sorted = [...state.sessions].sort((a, b) =>
+    (pinned.has(b.path) ? 1 : 0) - (pinned.has(a.path) ? 1 : 0));
+  for (const s of sorted) {
     const b = document.createElement("button");
     b.className = "session-item";
     b.dataset.path = s.path;
     const title = s.name || s.firstMessage || s.id?.slice(0, 8) || "(untitled)";
     const when = s.modified ? relTime(s.modified) : "";
-    b.innerHTML = `<span class="s-title">${esc(title)}</span><span class="s-meta">${esc(when)}</span>`;
+    const isPinned = pinned.has(s.path);
+    if (isPinned) b.classList.add("pinned");
+    b.innerHTML = `<span class="s-title">${isPinned ? "📌 " : ""}${esc(title)}</span><span class="s-meta">${esc(when)}</span>` +
+      `<span class="pin-btn" title="${isPinned ? "Unpin" : "Pin to top"}">${isPinned ? "📍" : "📌"}</span>`;
+    b.querySelector(".pin-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      togglePin(s.path);
+    });
     b.addEventListener("click", () => openSession(s.path));
     list.appendChild(b);
   }
@@ -1375,6 +1396,7 @@ api.onEvent((payload) => {
   renderUsage();
   renderGroupLog();
   refreshDock();
+  setTimeout(maybeShowWelcome, 1200);
   const res = await api.invoke("state:get");
   if (res.ok && res.data?.cwd) {
     state.ready = true;
@@ -1524,7 +1546,7 @@ for (const t of document.querySelectorAll(".dock-tab")) {
     $("dock-files").classList.toggle("hidden", state.dockTab !== "files");
     $("dock-preview").classList.toggle("hidden", state.dockTab !== "preview");
     $("dock-shell").classList.toggle("hidden", state.dockTab !== "shell");
-    if (state.dockTab === "files") loadTreeDir(".", $("file-tree"));
+    if (state.dockTab === "files") refreshDock();
     if (state.dockTab === "shell") {
       initXterm().then((ok) => { if (!ok) $("shell-input").focus(); });
     }
@@ -1775,6 +1797,33 @@ $("synth-toggle").addEventListener("click", () => {
   try { localStorage.setItem("pd_synth", synthOn ? "1" : "0"); } catch {}
 });
 
+/* ================= welcome overlay ================= */
+function maybeShowWelcome() {
+  try {
+    if (localStorage.getItem("pd_welcomed") === "1") return;
+    if (state.sessions.length > 3) { localStorage.setItem("pd_welcomed", "1"); return; }
+  } catch { return; }
+  const el = document.createElement("div");
+  el.className = "modal-backdrop";
+  el.innerHTML = `<div class="modal welcome">
+    <div class="modal-title">Welcome to prime-agent desktop 👋</div>
+    <p class="welcome-p">A native GUI for your prime-agent CLI — same auth, models, and sessions.</p>
+    <ul class="welcome-list">
+      <li>💬 Chat with streaming replies, tools, and thinking</li>
+      <li>🤖 Create <b>bots</b> (bottom-left) with their own model & persona — mention them with <b>@Name</b>, run them in parallel, or in git worktrees</li>
+      <li>🗂 Browse and preview project files in the dock (Ctrl+B), with a real terminal</li>
+      <li>⌨️ Ctrl+K for everything, ? for shortcuts</li>
+    </ul>
+    <div class="modal-actions">
+      <button class="btn ghost" id="welcome-bot">Create a bot</button>
+      <button class="btn primary" id="welcome-ok">Start chatting</button>
+    </div></div>`;
+  document.body.appendChild(el);
+  const close = () => { el.remove(); try { localStorage.setItem("pd_welcomed", "1"); } catch {} };
+  el.querySelector("#welcome-ok").addEventListener("click", close);
+  el.querySelector("#welcome-bot").addEventListener("click", () => { close(); openProfileModal(); });
+}
+
 /* ================= shortcut cheat-sheet ================= */
 function toggleCheatSheet(show) {
   let el = $("cheatsheet");
@@ -1818,7 +1867,8 @@ window.addEventListener("keydown", (e) => {
     return;
   }
   const k = e.key.toLowerCase();
-  if (k === "=" || k === "+") { e.preventDefault(); api.setZoom(0.5); }
+  if (k === "s") { e.preventDefault(); exportChat(); }
+  else if (k === "=" || k === "+") { e.preventDefault(); api.setZoom(0.5); }
   else if (k === "-") { e.preventDefault(); api.setZoom(-0.5); }
   else if (k === "0") { e.preventDefault(); api.setZoom(0); }
   else if (k === "k") { e.preventDefault(); openPalette(); }

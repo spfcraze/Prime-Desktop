@@ -296,6 +296,27 @@ app.whenReady().then(async () => {
         `);
         console.log("[prime-desktop] diff dump:", JSON.stringify(diffDump));
 
+        // Verify welcome overlay, pinning, export shortcut.
+        const v6Dump = await win.webContents.executeJavaScript(`
+          (async () => {
+            localStorage.removeItem("pd_welcomed");
+            state.sessions = state.sessions.slice(0, 1); // simulate fresh install
+            maybeShowWelcome();
+            const welcomeShown = !!document.getElementById("welcome-bot");
+            document.getElementById("welcome-ok")?.click();
+            const welcomed = localStorage.getItem("pd_welcomed") === "1";
+            state.sessions = state.sessions; // restore not needed (refreshSessions reloads)
+            await refreshSessions();
+            const sessions = state.sessions;
+            if (sessions.length) togglePin(sessions[0].path);
+            await new Promise((r) => setTimeout(r, 400));
+            const firstIsPinned = document.querySelector("#session-list .session-item")?.classList.contains("pinned");
+            if (sessions.length) togglePin(sessions[0].path); // restore
+            return { welcomeShown, welcomed, firstIsPinned };
+          })()
+        `);
+        console.log("[prime-desktop] v6 dump:", JSON.stringify(v6Dump));
+
         // Verify file-activity tracking.
         const faDump = await win.webContents.executeJavaScript(`
           (async () => {

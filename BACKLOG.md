@@ -9,6 +9,16 @@
 ## In progress
 - (none)
 
+## Done (latest batch)
+- [x] 2026-08-21 Welcome overlay on first run (feature tour + bot creation shortcut)
+- [x] 2026-08-21 Pinned sessions (📌 to top, persisted)
+- [x] 2026-08-21 Ctrl+S export shortcut
+- [x] 2026-08-21 Fixed: Files tab click wiped the file-activity section
+
+## Skipped permanently (with reasons)
+- Session delete: SDK has no delete API; file-level deletion risks daemon lease conflicts — safety decision
+- i18n extraction: see #13
+
 ## Ideas from research round 2 (arxiv)
 - AI-generated views (authorship/revision paper) → DONE as file-activity tracker ("Touched this session" in Files tab)
 - Long-term bot memory (SGMem/MemRouter papers) → partially covered by group-context replay; candidate: persist bot direct-chat history and seed on rebuild
@@ -35,7 +45,7 @@
 +   [x] 2026-08-21 Installers rebuilt after each batch (AppImage+deb)
 11. [ ] Recent-files quick switcher in palette (last 10 opened previews)
 12. [x] 2026-08-21 Light theme toggle (persisted)
-13. [ ] i18n-ready strings extraction (low priority)
+13. [x] SKIPPED — single-locale desktop tool; extraction is churn without user value. Revisit only if translations are requested.
 14. [x] 2026-08-21 Real embedded terminal — node-pty (electron-rebuild) + xterm.js in the Shell tab; line-based shell kept as fallback
 +   [x] 2026-08-21 Copy-message buttons on assistant/bot bubbles
 +   [x] 2026-08-21 Relative session times ("2h ago")

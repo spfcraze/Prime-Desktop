@@ -548,3 +548,14 @@ body.light #transcript .tool-card { background: #fafafc; }
 .fa-head { margin-top: 2px; }
 .fa-list { margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
 .fa-list .tree-row .tw { color: var(--warn); }
+
+.session-item { position: relative; }
+.pin-btn {
+  position: absolute; right: 6px; top: 6px; font-size: 11px;
+  opacity: 0; cursor: pointer; transition: opacity 0.15s;
+}
+.session-item:hover .pin-btn { opacity: 1; }
+.session-item.pinned { border-left: 2px solid var(--accent); }
+.welcome .welcome-p { color: var(--text-dim); font-size: 13px; margin: 4px 0 8px; }
+.welcome .welcome-list { margin: 0 0 12px; padding-left: 18px; color: var(--text-dim); font-size: 13px; }
+.welcome .welcome-list li { margin-bottom: 6px; }
