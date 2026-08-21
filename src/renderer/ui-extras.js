@@ -278,6 +278,21 @@ $("notify-btn").addEventListener("click", () => setNotify(!notifyOn));
 function notifyDone(title, body) {
   if (!notifyOn) return;
   api.invoke("notify", { title, body });
+  // subtle completion chime (WebAudio, no assets needed)
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(880, ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(1320, ctx.currentTime + 0.12);
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.35);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.35);
+    setTimeout(() => ctx.close(), 500);
+  } catch { /* audio unavailable */ }
 }
 
 $("fanout-toggle").addEventListener("click", () => {

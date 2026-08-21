@@ -1,4 +1,5 @@
-node_modules/
-release/
 *.log
 .pd-worktrees/
+node_modules/
+release/
+review/

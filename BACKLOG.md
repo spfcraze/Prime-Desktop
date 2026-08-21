@@ -31,6 +31,7 @@
 - [x] 2026-08-21 README now embeds a real screenshot; version bumped to 0.3.0
 
 ## Code health (watcher turn)
+- [x] 2026-08-21 Completion chime (WebAudio, paired with the notification toggle); stale review screenshots removed from the repo
 - [x] 2026-08-21 Error collector capped at 50 entries; Ctrl+Shift+R reloads the interface as a recovery path (group log persists in localStorage); cheat-sheet updated
 - [x] 2026-08-21 Regression harness hardening: renderer uncaught errors are collected and reported in every run (currently [])
 - [x] 2026-08-21 Group-context replay capped at ~8000 chars (older context truncated marker) to bound prompt size
