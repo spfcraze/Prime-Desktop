@@ -9,6 +9,10 @@
 ## In progress
 - (none)
 
+## Bug fixes (watcher turn)
+- [x] 2026-08-21 Bot amnesia after config edit: saving a bot's config rebuilt its session but the context index still marked history as seen — next prompt sent no context. Fixed with invalidateBotContext() on save/mute/cwd-change.
+- [x] 2026-08-21 README now embeds a real screenshot; version bumped to 0.3.0
+
 ## Code health (watcher turn)
 - [x] 2026-08-21 ProfileManager unit tests (config cleaning, validation, persistence, botCwd) — 23 tests total
 - [x] 2026-08-21 Dependency audit: 0 vulnerabilities; marked 18 upgrade REJECTED (drops UMD bundle needed by classic scripts) — staying on 15, revisit only with an ESM renderer refactor

@@ -1,5 +1,7 @@
 # prime-desktop
 
+<img src="docs-screenshot.png" alt="prime-desktop screenshot" width="820" />
+
 A cross-platform (Windows / Linux) desktop GUI for [prime-agent](https://github.com/PrimeIntellect-ai/prime-agent),
 in the spirit of hermes-agent's desktop app.
 

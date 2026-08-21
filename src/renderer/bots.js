@@ -236,6 +236,7 @@ async function runSynthesis() {
 async function toggleMute(p) {
   const res = await api.invoke("profiles:save", { ...p, muted: !p.muted });
   if (!res.ok) { showNotice(res.error, true); return; }
+  invalidateBotContext(p.id);
   refreshProfiles();
 }
 
@@ -307,6 +308,7 @@ async function saveProfileFromModal() {
   };
   const res = await api.invoke("profiles:save", cfg);
   if (!res.ok) { showNotice(res.error, true); return; }
+  invalidateBotContext(cfg.id);
   closeProfileModal();
   refreshProfiles();
 }
@@ -374,6 +376,10 @@ function saveGroupLog() {
 }
 
 function profileById(id) { return state.profiles.find((p) => p.id === id); }
+
+function invalidateBotContext(pid) {
+  lastContextIdx[pid] = Math.max(0, groupLog.length - 12);
+}
 
 function contextForProfile(pid) {
   const start = lastContextIdx[pid] ?? Math.max(0, groupLog.length - 12);
@@ -582,6 +588,7 @@ $("cwd-chip").addEventListener("click", async () => {
   if (res.ok && res.data) {
     applyState(res.data);
     await loadMessages();
+    for (const p of state.profiles) invalidateBotContext(p.id);
     loadedDirs.clear();
     refreshDock();
   }

@@ -92,6 +92,13 @@ export async function runDebugHooks(win) {
         `);
         console.log("[prime-desktop] v6 dump:", JSON.stringify(v6Dump));
 
+        // Verify bot-context invalidation helper.
+        const amnDump = await win.webContents.executeJavaScript(
+          `({ hasFn: typeof invalidateBotContext === "function",
+              idx: (lastContextIdx["demo-architect"] ?? "unset") })`
+        );
+        console.log("[prime-desktop] amnesia dump:", JSON.stringify(amnDump));
+
         // Verify mention parsing delegation.
         const menDump = await win.webContents.executeJavaScript(
           `({ all: parseMentions("@all hi").length, one: parseMentions("yo @Coder").length })`
