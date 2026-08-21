@@ -534,7 +534,10 @@ function syncBotSchedules() {
     const prompt = p.schedulePrompt ||
       "Scheduled check-in: briefly report what you have done since your last message and anything blocking you.";
     const t = setInterval(async () => {
-      if (document.hidden || state.streaming || dmActivePid === p.id
+      // Scheduled check-ins must run even when the tab is hidden — that is
+      // their whole purpose (autonomous monitoring while you're away).
+      // Skip only when this bot is already busy with something else.
+      if (state.streaming || dmActivePid === p.id
           || state.roundActive || state.parallelPending.size > 0) return;
       try {
         dmActivePid = p.id;
@@ -876,6 +879,7 @@ function badgeTitleFor(p) {
     p.modelLabel ? `model: ${p.modelLabel}` : null,
     `thinking: ${p.thinking ?? "medium"}`,
     p.worktree ? "own git worktree" : null,
+    p.scheduleMinutes ? `scheduled every ${p.scheduleMinutes} min` : null,
     personaShort ? `persona: ${personaShort}` : null,
     usage ? `this session: ↑${usage.input} ↓${usage.output} tokens · $${usage.cost.toFixed(4)} (${usage.requests} replies)` : null,
   ].filter(Boolean).join(" · ");
