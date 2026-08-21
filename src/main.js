@@ -27,7 +27,7 @@ let profileManager = null;
 
 function loadWindowBounds() {
   try {
-    const { screen } = require("electron");
+    const { screen } = nodeRequire("electron");
     const file = path.join(app.getPath("userData"), "window-bounds.json");
     const b = JSON.parse(nodeRequire("node:fs").readFileSync(file, "utf8"));
     // safety: only restore if the saved bounds intersect a currently attached display
