@@ -9,6 +9,11 @@ contextBridge.exposeInMainWorld("primeDesktop", {
       return webFrame.getZoomLevel();
     } catch { return null; }
   },
+  onTermEvent: (callback) => {
+    const handler = (_event, payload) => callback(payload);
+    ipcRenderer.on("term:event", handler);
+    return () => ipcRenderer.removeListener("term:event", handler);
+  },
   onCmdEvent: (callback) => {
     const handler = (_event, payload) => callback(payload);
     ipcRenderer.on("cmd:event", handler);

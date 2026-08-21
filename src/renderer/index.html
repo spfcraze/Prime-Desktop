@@ -107,12 +107,15 @@
             <div id="preview-content"></div>
           </div>
           <div id="dock-shell" class="dock-page hidden">
-            <div id="shell-output"></div>
-            <div class="shell-inputrow">
-              <span class="shell-prompt">$</span>
-              <input id="shell-input" placeholder="command in the working directory…" autocomplete="off" />
-              <button id="shell-run" class="mini-btn" title="Run (Enter)">▶</button>
-              <button id="shell-stop" class="mini-btn hidden" title="Stop">■</button>
+            <div id="xterm-host" class="hidden"></div>
+            <div id="line-shell">
+              <div id="shell-output"></div>
+              <div class="shell-inputrow">
+                <span class="shell-prompt">$</span>
+                <input id="shell-input" placeholder="command in the working directory…" autocomplete="off" />
+                <button id="shell-run" class="mini-btn" title="Run (Enter)">▶</button>
+                <button id="shell-stop" class="mini-btn hidden" title="Stop">■</button>
+              </div>
             </div>
           </div>
         </aside>
@@ -172,8 +175,11 @@
     </div>
   </div>
 
+  <link rel="stylesheet" href="../../node_modules/@xterm/xterm/css/xterm.css" />
   <link rel="stylesheet" href="../../node_modules/highlight.js/styles/github-dark-dimmed.min.css" />
   <script src="../../node_modules/@highlightjs/cdn-assets/highlight.min.js"></script>
+  <script src="../../node_modules/@xterm/xterm/lib/xterm.js"></script>
+  <script src="../../node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
   <script src="../../node_modules/marked/marked.min.js"></script>
   <script src="../../node_modules/dompurify/dist/purify.min.js"></script>
   <script src="app.js"></script>

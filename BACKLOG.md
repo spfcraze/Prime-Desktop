@@ -32,7 +32,9 @@
 11. [ ] Recent-files quick switcher in palette (last 10 opened previews)
 12. [x] 2026-08-21 Light theme toggle (persisted)
 13. [ ] i18n-ready strings extraction (low priority)
-14. [ ] Real embedded terminal via node-pty + xterm.js (needs native rebuild against Electron ABI; attempt only with time buffer, fallback = existing shell tab)
+14. [x] 2026-08-21 Real embedded terminal — node-pty (electron-rebuild) + xterm.js in the Shell tab; line-based shell kept as fallback
++   [x] 2026-08-21 Copy-message buttons on assistant/bot bubbles
++   [x] 2026-08-21 Relative session times ("2h ago")
 15. [x] 2026-08-21 Closing-summary palette action for group work (review-loop closer)
 16. [x] 2026-08-21 Cost report on export — per-participant token/cost table (verified)
 17. [x] 2026-08-21 Window title shows streaming dot + session (verified)

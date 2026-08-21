@@ -74,6 +74,18 @@ $("scroll-bottom").addEventListener("click", () => {
   $("scroll-bottom").classList.add("hidden");
 });
 
+function relTime(ts) {
+  const d = Date.now() - new Date(ts).getTime();
+  const m = Math.floor(d / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return m + "m ago";
+  const h = Math.floor(m / 60);
+  if (h < 24) return h + "h ago";
+  const days = Math.floor(h / 24);
+  if (days < 7) return days + "d ago";
+  return new Date(ts).toLocaleDateString([], { month: "short", day: "numeric" });
+}
+
 function timeStr() {
   return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
@@ -186,6 +198,23 @@ function stopSpeaking() {
   try { speechSynthesis?.cancel(); } catch {}
 }
 
+function addCopyMessageButton(bubble, getText) {
+  if (bubble.querySelector(".copy-msg-btn")) return;
+  const btn = document.createElement("button");
+  btn.className = "copy-msg-btn";
+  btn.textContent = "copy";
+  btn.title = "Copy this message";
+  btn.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    try {
+      await navigator.clipboard.writeText(getText());
+      btn.textContent = "copied!";
+      setTimeout(() => { btn.textContent = "copy"; }, 1200);
+    } catch {}
+  });
+  bubble.appendChild(btn);
+}
+
 function decorateCodeBlocks(root) {
   for (const pre of root.querySelectorAll("pre")) {
     let wrap = pre.parentElement;
@@ -237,6 +266,7 @@ function finalizeAssistant(message) {
     la.el.remove();
   }
   decorateCodeBlocks(la.bubble);
+  addCopyMessageButton(la.bubble, () => la.bubble.innerText.replace(/^copy\s*/, ""));
   speakText(textParts.map((p) => p.text).join("\n"));
   scrollBottom(false);
 }
@@ -556,7 +586,7 @@ async function refreshSessions() {
     b.className = "session-item";
     b.dataset.path = s.path;
     const title = s.name || s.firstMessage || s.id?.slice(0, 8) || "(untitled)";
-    const when = s.modified ? new Date(s.modified).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+    const when = s.modified ? relTime(s.modified) : "";
     b.innerHTML = `<span class="s-title">${esc(title)}</span><span class="s-meta">${esc(when)}</span>`;
     b.addEventListener("click", () => openSession(s.path));
     list.appendChild(b);
@@ -1120,6 +1150,7 @@ function finalizeProfileMessage(pid, message) {
   trackUsage(message?.usage, p?.name ?? pid);
   live.textEl.innerHTML = text ? md(text) : "<em>(no text reply)</em>";
   decorateCodeBlocks(live.bubble);
+  addCopyMessageButton(live.bubble, () => live.textEl.innerText);
   speakText(text);
   if (p && text) {
     groupLog.push({ role: "profile", profileId: pid, name: p.name, text, ts: Date.now() });
@@ -1415,7 +1446,15 @@ function toggleDock(force) {
   const show = force !== undefined ? force : dock.classList.contains("hidden");
   dock.classList.toggle("hidden", !show);
   $("dock-toggle").classList.toggle("active", show);
-  if (show) refreshDock();
+  if (show) {
+    refreshDock();
+    if (state.dockTab === "shell") {
+      setTimeout(async () => {
+        const ok = await initXterm();
+        if (ok && xtermFit) { try { xtermFit.fit(); } catch {} }
+      }, 150);
+    }
+  }
 }
 
 for (const t of document.querySelectorAll(".dock-tab")) {
@@ -1426,7 +1465,9 @@ for (const t of document.querySelectorAll(".dock-tab")) {
     $("dock-preview").classList.toggle("hidden", state.dockTab !== "preview");
     $("dock-shell").classList.toggle("hidden", state.dockTab !== "shell");
     if (state.dockTab === "files") loadTreeDir(".", $("file-tree"));
-    if (state.dockTab === "shell") $("shell-input").focus();
+    if (state.dockTab === "shell") {
+      initXterm().then((ok) => { if (!ok) $("shell-input").focus(); });
+    }
   });
 }
 $("dock-toggle").addEventListener("click", () => toggleDock());
@@ -1725,6 +1766,42 @@ window.addEventListener("keydown", (e) => {
 
 /* ================= shell panel ================= */
 const shellOut = $("shell-output");
+let xterm = null;
+let xtermFit = null;
+
+async function initXterm() {
+  if (xterm || !window.Terminal) return false;
+  const res = await api.invoke("term:start");
+  if (!res.ok || !res.data?.started) return false;
+  try {
+    $("line-shell").classList.add("hidden");
+    const host = $("xterm-host");
+    host.classList.remove("hidden");
+    xterm = new Terminal({
+      fontFamily: '"JetBrains Mono", "Cascadia Code", Consolas, monospace',
+      fontSize: 12,
+      theme: { background: "#101014", foreground: "#e6e6ea", cursor: "#7c6cf0", selectionBackground: "rgba(124,108,240,0.3)" },
+      scrollback: 4000,
+    });
+    xtermFit = new FitAddon.FitAddon();
+    xterm.loadAddon(xtermFit);
+    xterm.open(host);
+    xtermFit.fit();
+    xterm.onData((d) => api.invoke("term:write", d));
+    api.onTermEvent((e) => {
+      if (e.type === "data") xterm?.write(e.data ?? "");
+      else if (e.type === "exit") { xterm?.write("\r\n\x1b[31m[terminal exited]\x1b[0m\r\n"); }
+    });
+    api.invoke("term:resize", xterm.cols, xterm.rows);
+    xterm.focus();
+    return true;
+  } catch {
+    $("line-shell").classList.remove("hidden");
+    $("xterm-host").classList.add("hidden");
+    xterm = null;
+    return false;
+  }
+}
 let shellHistory = [];
 let shellHistIdx = -1;
 let shellRunning = false;

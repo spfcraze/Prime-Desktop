@@ -3,6 +3,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { promises as fsp } from "node:fs";
 import { spawn } from "node:child_process";
+import { createRequire } from "node:module";
+
+const nodeRequire = createRequire(import.meta.url);
 import { AgentHost } from "./agent-host.js";
 import { ProfileManager } from "./profile-manager.js";
 
@@ -138,6 +141,30 @@ app.whenReady().then(async () => {
 
     // Shell command runner (dock "Shell" tab)
     let cmdProc = null;
+    // Real terminal (node-pty + xterm) with graceful fallback to the shell tab
+    let ptyTerm = null;
+    handle("term:start", () => {
+      const cwd = host.getState().cwd;
+      if (ptyTerm) return { started: true, reused: true };
+      try {
+        const pty = nodeRequire("node-pty");
+        ptyTerm = pty.spawn(process.platform === "win32" ? "cmd.exe" : "bash", [], {
+          name: "xterm-256color", cwd, env: process.env,
+        });
+        ptyTerm.onData((d) => send("term:event", { type: "data", data: d }));
+        ptyTerm.onExit(({ exitCode }) => {
+          send("term:event", { type: "exit", exitCode });
+          ptyTerm = null;
+        });
+        return { started: true };
+      } catch (err) {
+        return { started: false, error: String(err?.message ?? err) };
+      }
+    });
+    handle("term:write", (data) => { try { ptyTerm?.write(data); } catch {} return { ok: true }; });
+    handle("term:resize", (cols, rows) => { try { ptyTerm?.resize(cols, rows); } catch {} return { ok: true }; });
+    handle("term:stop", () => { try { ptyTerm?.kill(); } catch {} ptyTerm = null; return { ok: true }; });
+
     handle("cmd:run", (command) => {
       if (!command?.trim()) throw new Error("Empty command");
       if (cmdProc) throw new Error("A command is already running — stop it first");
@@ -268,6 +295,21 @@ app.whenReady().then(async () => {
           })()
         `);
         console.log("[prime-desktop] diff dump:", JSON.stringify(diffDump));
+
+        // Verify real terminal (xterm + node-pty).
+        const termDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            toggleDock(true);
+            document.querySelector('.dock-tab[data-tab="shell"]').click();
+            await new Promise((r) => setTimeout(r, 2500));
+            const ok = !!xterm;
+            if (ok) xterm.write("echo PTY_WORKS_12345\\r");
+            await new Promise((r) => setTimeout(r, 1500));
+            const text = document.getElementById("xterm-host").innerText;
+            return { xterm: ok, ptyEcho: text.includes("PTY_WORKS_12345"), rows: text.split("\\n").length };
+          })()
+        `);
+        console.log("[prime-desktop] term dump:", JSON.stringify(termDump));
 
         // Verify zoom + title + export table.
         const v4Dump = await win.webContents.executeJavaScript(`
