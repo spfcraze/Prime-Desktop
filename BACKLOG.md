@@ -1,0 +1,39 @@
+# prime-desktop — autonomous improvement backlog
+
+> Working agreement for watcher turns: pick the highest-value unfinished item,
+> implement it, verify it (headless test or PRIME_DESKTOP_SHOT UI dump), mark it
+> done with a date, then commit-quality update README if user-facing. Never leave
+> the app broken: `node --check` every touched file and run one regression
+> PRIME_DESKTOP_SHOT pass before finishing a turn.
+
+## In progress
+- (none)
+
+## Ideas from research (arxiv + product scans)
+- After-Action Review (arxiv: shared human-AI mental model alignment): one-click "Review" action asking a bot to produce a structured AAR of its just-finished task (goal, actions, result, risks)
+- Self-healing orchestration (arxiv: self-healing agentic orchestrators): one-click retry with error context when a bot/main run fails
+- Utility-guided orchestration (arxiv): show estimated cost before sending (usage-meter extension)
+
+## Ready (prioritized)
+1. [x] 2026-08-21 Syntax highlighting (highlight.js cdn-assets UMD + marked v15 token renderer, chat + preview)
+2. [x] 2026-08-21 Drag-and-drop attachments (drop images anywhere, same pipeline as paste/📎)
+3. [x] 2026-08-21 Desktop notifications on task completion (🔔 toggle, click focuses window, only when unfocused)
+4. [x] 2026-08-21 Per-bot working-directory override (pf-cwd field, validated at session build; verified headlessly)
+5. [x] 2026-08-21 Edit-tool diff rendering (colored +/-/@ lines in tool cards, main + bots)
+6. [x] 2026-08-21 Session rename — SKIPPED permanently: SDK exposes sessionName getter only, no setter
+7. [ ] Auto-compaction warning banner when context nears limit (usage-based estimate)
+8. [ ] Bot "handoff" action: send a bot's last reply as the next bot's prompt in one click
+9. [ ] Keyboard shortcut cheat-sheet overlay (? key or Ctrl+/)
+10. [ ] Group chat: @all alias, and per-bot mute in parallel mode
+11. [ ] Recent-files quick switcher in palette (last 10 opened previews)
+12. [ ] Light theme toggle (persisted)
+13. [ ] i18n-ready strings extraction (low priority)
+14. [ ] Real embedded terminal via node-pty + xterm.js (needs native rebuild against Electron ABI; attempt only with time buffer, fallback = existing shell tab)
+
+## Done
+- [x] 2026-08-21 Parallel fan-out, worktree isolation, dock (files/preview/shell), palette, search, usage, TTS, image attachments, export, packaging (AppImage+deb verified)
+
+## Watcher notes
+- Long LLM calls: run with `nohup ... &` then poll; blocking calls get aborted.
+- UI verification: PRIME_DESKTOP_SHOT=/tmp/x.png timeout 60 npx electron .
+- Release rebuild after feature batches: npm run dist:linux (background, poll log).

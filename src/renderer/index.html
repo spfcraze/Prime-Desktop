@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;" />
+  <title>prime-agent</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app">
+    <aside id="sidebar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span class="brand-name">prime-agent</span>
+      </div>
+      <button id="new-chat" class="btn primary">+ New chat</button>
+      <div class="side-section">
+        <div class="side-label">Sessions</div>
+        <div id="session-list" class="session-list"></div>
+      </div>
+      <div class="side-section profiles-section">
+        <div class="side-label">Bots <button id="add-profile" class="mini-btn" title="New bot profile">+</button></div>
+        <div id="profile-list" class="session-list"></div>
+      </div>
+      <div class="side-footer">
+        <button id="cwd-chip" class="chip" title="Change working directory">~</button>
+        <button id="compact-btn" class="btn ghost" title="Compact the session context">Compact</button>
+      </div>
+    </aside>
+
+    <main id="main">
+      <header id="topbar">
+        <div class="top-left">
+          <span id="conn-status" class="status-dot starting" title="connecting"></span>
+          <span id="cwd-label" class="cwd-label">…</span>
+        </div>
+        <div class="top-right">
+          <button id="group-toggle" class="toggle-btn" title="Toggle group chat view (bots see the whole conversation)">💬 Group chat</button>
+          <button id="fanout-toggle" class="toggle-btn hidden" title="Parallel: all mentioned bots work at the same time. Round: they take turns.">⇉ Parallel</button>
+          <button id="dock-toggle" class="toggle-btn" title="Workspace panel (files & preview) — Ctrl+B">🗂 Files</button>
+          <select id="model-select" title="Model"></select>
+          <select id="thinking-select" title="Thinking level">
+            <option value="off">thinking: off</option>
+            <option value="minimal">thinking: minimal</option>
+            <option value="low">thinking: low</option>
+            <option value="medium" selected>thinking: medium</option>
+            <option value="high">thinking: high</option>
+            <option value="xhigh">thinking: xhigh</option>
+            <option value="max">thinking: max</option>
+          </select>
+        </div>
+      </header>
+
+      <div id="body-split">
+        <div id="center-col">
+          <div id="search-bar" class="hidden">
+            <input id="search-input" placeholder="Search conversation…" />
+            <span id="search-count"></span>
+            <button id="search-prev" class="mini-btn" title="Previous match">↑</button>
+            <button id="search-next" class="mini-btn" title="Next match">↓</button>
+            <button id="search-close" class="mini-btn" title="Close (Esc)">✕</button>
+          </div>
+          <div style="position:relative; flex:1; min-height:0; display:flex; flex-direction:column;">
+            <div id="transcript" aria-live="polite" style="flex:1"></div>
+            <button id="scroll-bottom" class="mini-btn hidden" title="Jump to latest">↓ latest</button>
+          </div>
+
+          <div id="notice" class="hidden"></div>
+
+          <footer id="composer-wrap">
+        <div id="attachment-row" class="hidden"></div>
+        <div id="composer">
+          <button id="attach-btn" class="attach-btn" title="Attach images">📎</button>
+          <textarea id="input" rows="1"
+            placeholder="Message prime-agent…  (Enter to send, Shift+Enter for newline)"></textarea>
+          <div class="composer-actions">
+            <button id="stop-btn" class="btn danger hidden">■ Stop</button>
+            <button id="send-btn" class="btn primary">Send</button>
+          </div>
+        </div>
+        <div id="statusline">
+          <span id="status-left"></span>
+          <span class="stat-group">
+            <span id="usage-stat" title="Tokens this session: input ↑ / output ↓, cost">↑0 ↓0 · $0.0000</span>
+            <button id="tts-btn" class="stat-btn" title="Read assistant replies aloud">🔇 TTS</button>
+            <button id="notify-btn" class="stat-btn on" title="Desktop notification when a task finishes">🔔</button>
+          </span>
+        </div>
+      </footer>
+        </div>
+        <aside id="dock" class="hidden">
+          <div class="dock-tabs">
+            <button class="dock-tab active" data-tab="files">Files</button>
+            <button class="dock-tab" data-tab="preview">Preview</button>
+            <button class="dock-tab" data-tab="shell">Shell</button>
+            <button id="dock-close" class="mini-btn" title="Close panel">✕</button>
+          </div>
+          <div id="dock-files" class="dock-page">
+            <div class="dock-hint">Working directory file browser</div>
+            <div id="file-tree"></div>
+          </div>
+          <div id="dock-preview" class="dock-page hidden">
+            <div id="preview-title" class="dock-hint"></div>
+            <div id="preview-content"></div>
+          </div>
+          <div id="dock-shell" class="dock-page hidden">
+            <div id="shell-output"></div>
+            <div class="shell-inputrow">
+              <span class="shell-prompt">$</span>
+              <input id="shell-input" placeholder="command in the working directory…" autocomplete="off" />
+              <button id="shell-run" class="mini-btn" title="Run (Enter)">▶</button>
+              <button id="shell-stop" class="mini-btn hidden" title="Stop">■</button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <div id="palette-backdrop" class="modal-backdrop hidden">
+    <div id="palette" class="palette">
+      <input id="palette-input" placeholder="Type a command…" />
+      <div id="palette-list"></div>
+    </div>
+  </div>
+
+  <div id="mention-menu" class="mention-menu hidden"></div>
+
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div id="profile-modal" class="modal">
+      <div class="modal-title" id="profile-modal-title">New bot</div>
+      <div class="form-row">
+        <label>Emoji</label>
+        <input id="pf-emoji" maxlength="4" placeholder="🤖" />
+        <label>Name</label>
+        <input id="pf-name" placeholder="Architect" />
+      </div>
+      <div class="form-row">
+        <label>Color</label>
+        <input id="pf-color" type="color" value="#7c6cf0" />
+        <label>Model</label>
+        <select id="pf-model"></select>
+      </div>
+      <div class="form-row">
+        <label>Thinking</label>
+        <select id="pf-thinking">
+          <option value="off">off</option><option value="minimal">minimal</option>
+          <option value="low">low</option><option value="medium" selected>medium</option>
+          <option value="high">high</option><option value="xhigh">xhigh</option>
+          <option value="max">max</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label class="form-block" style="display:flex;align-items:center;gap:8px;cursor:pointer">
+          <input id="pf-worktree" type="checkbox" style="width:auto" />
+          🌿 Own git worktree (isolated branch, merge changes back later)
+        </label>
+      </div>
+      <div class="form-row">
+        <label>Working dir</label>
+        <input id="pf-cwd" style="flex:1;min-width:200px;font-family:var(--mono);font-size:12px" placeholder="(app working directory)" />
+      </div>
+      <label class="form-block">Persona (system prompt — leave empty for the default prime-agent prompt)</label>
+      <textarea id="pf-persona" rows="5" placeholder="You are a senior software architect. You plan before you code and review others' work."></textarea>
+      <div class="modal-actions">
+        <button id="pf-cancel" class="btn ghost">Cancel</button>
+        <button id="pf-save" class="btn primary">Save bot</button>
+      </div>
+    </div>
+  </div>
+
+  <link rel="stylesheet" href="../../node_modules/highlight.js/styles/github-dark-dimmed.min.css" />
+  <script src="../../node_modules/@highlightjs/cdn-assets/highlight.min.js"></script>
+  <script src="../../node_modules/marked/marked.min.js"></script>
+  <script src="../../node_modules/dompurify/dist/purify.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
