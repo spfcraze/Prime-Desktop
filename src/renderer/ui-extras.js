@@ -559,6 +559,18 @@ window.addEventListener("keydown", (e) => {
   else if (k === "f") { e.preventDefault(); toggleSearch(true); }
   else if (k === "n") { e.preventDefault(); $("new-chat").click(); }
   else if (k === "g") { e.preventDefault(); $("group-toggle").click(); }
+  else if (e.key === "Tab" && !e.shiftKey) {
+    e.preventDefault();
+    const idx = state.sessions.findIndex((s) => s.path === state.sessionFile);
+    const next = state.sessions[(idx + 1) % state.sessions.length];
+    if (next) openSession(next.path);
+  }
+  else if (e.key === "Tab" && e.shiftKey) {
+    e.preventDefault();
+    const idx = state.sessions.findIndex((s) => s.path === state.sessionFile);
+    const prev = state.sessions[(idx - 1 + state.sessions.length) % state.sessions.length];
+    if (prev) openSession(prev.path);
+  }
   else if (k === "b") { e.preventDefault(); toggleDock(); }
 });
 

@@ -109,6 +109,25 @@ function addUserBubble(text, images) {
   b.title = timeStr();
   if (text) b.textContent = text;
   addCopyMessageButton(b, () => text ?? "");
+  // edit & resend button (only when agent is idle)
+  const editBtn = document.createElement("button");
+  editBtn.className = "copy-msg-btn edit-msg-btn";
+  editBtn.textContent = "✏️";
+  editBtn.title = "Edit & resend";
+  editBtn.style.right = "44px";
+  editBtn.addEventListener("click", () => {
+    if (state.streaming || state.roundActive || dmActivePid) {
+      showNotice("Wait for the current task to finish before editing.", true);
+      return;
+    }
+    input.value = text;
+    autoresize();
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
+    showNotice("Message loaded in composer — edit and press Enter to resend.");
+    setTimeout(hideNotice, 6000);
+  });
+  b.appendChild(editBtn);
   wrap.appendChild(b);
   for (const img of images ?? []) {
     if (!img?.dataUrl) continue;
@@ -948,6 +967,21 @@ $("set-density")?.addEventListener("change", (e) => {
   document.body.classList.toggle("compact", e.target.value === "compact");
   saveSettings({ density: e.target.value });
 });
+$("set-autoscroll")?.addEventListener("change", (e) => {
+  state.autoScroll = e.target.checked;
+  saveSettings({ autoScroll: e.target.checked });
+});
+$("set-sound")?.addEventListener("change", (e) => {
+  saveSettings({ sound: e.target.checked });
+});
+$("set-timestamps")?.addEventListener("change", (e) => {
+  saveSettings({ timestamps: e.target.checked });
+});
+$("set-reduce-motion")?.addEventListener("change", (e) => {
+  document.body.classList.toggle("reduce-motion", e.target.checked);
+  saveSettings({ reduceMotion: e.target.checked });
+});
+
 $("set-autoscroll")?.addEventListener("change", (e) => {
   state.autoScroll = e.target.checked;
   saveSettings({ autoScroll: e.target.checked });
