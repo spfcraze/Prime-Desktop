@@ -272,6 +272,10 @@ $("palette-input").addEventListener("input", (e) => {
         list.appendChild(b);
         paletteFiltered.push({ title, run });
       };
+      // highlight helper: escape then wrap case-insensitive matches
+      const escAll = (s) => { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; };
+      const termRe = new RegExp(term.split("").map((ch) => ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(""), "gi");
+      const hl = (s) => escAll(s).replace(termRe, (hit) => "<mark>" + hit + "</mark>");
       const res = await api.invoke("sessions:search", term);
       paletteFiltered = [];
       list.innerHTML = "";
