@@ -189,6 +189,20 @@ export async function runDebugHooks(win) {
         `);
         console.log("[prime-desktop] wt dump:", JSON.stringify(wtDump));
 
+        // Verify scheduled bots palette action.
+        const schedDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            openPalette();
+            document.getElementById("palette-input").value = "scheduled";
+            document.getElementById("palette-input").dispatchEvent(new Event("input"));
+            await new Promise((r) => setTimeout(r, 300));
+            const items = [...document.querySelectorAll("#palette-list .palette-item")].map((x) => x.textContent.slice(0, 40));
+            closePalette();
+            return { hasScheduled: items.some((t) => t.includes("scheduled bots")) };
+          })()
+        `);
+        console.log("[prime-desktop] sched dump:", JSON.stringify(schedDump));
+
         // Verify bot template gallery.
         const tplDump = await safeEval(`
           (async () => {

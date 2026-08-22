@@ -159,6 +159,27 @@ const PALETTE_ACTIONS = [
       setTimeout(hideNotice, 6000);
   } },
   { title: "Export all bots as JSON", kw: "bots export share json profiles", run: () => exportBots() },
+  { title: "List scheduled bots", kw: "scheduled bots check-in interval timer list", run: () => {
+      const scheduled = state.profiles.filter((x) => x.scheduleMinutes);
+      if (!scheduled.length) { showNotice("No bots have scheduled check-ins."); setTimeout(hideNotice, 5000); return; }
+      const info = scheduled.map((x) => `@${x.name}: every ${x.scheduleMinutes} min — "${(x.schedulePrompt ?? "status check-in").slice(0, 50)}"`).join("\n");
+      toggleDock(true);
+      document.querySelector('.dock-tab[data-tab="preview"]').click();
+      $("preview-title").textContent = "Scheduled bots";
+      $("preview-content").innerHTML = "";
+      const pre = document.createElement("pre");
+      pre.textContent = info;
+      $("preview-content").appendChild(pre);
+  } },
+  { title: "Reset lifetime usage stats for a bot", kw: "bot reset lifetime usage stats clear counters", run: async () => {
+      const name = prompt("Reset lifetime usage stats for which bot?", state.profiles[0]?.name ?? "");
+      if (!name) return;
+      const target = state.profiles.find((x) => x.name.toLowerCase() === name.trim().toLowerCase());
+      if (!target) { showNotice(`No bot named "${name}"`, true); return; }
+      await api.invoke("profile:record-usage", target.id, { __reset: true });
+      showNotice(`@${target.name}: lifetime usage stats reset`);
+      setTimeout(hideNotice, 5000);
+  } },
   { title: "Reset a bot's session memory", kw: "bot reset memory fresh session clear brain", run: async () => {
       const p = state.profiles.find((x) => !x.muted) ?? state.profiles[0];
       if (!p) { showNotice("No bots exist.", true); return; }
