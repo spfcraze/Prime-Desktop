@@ -276,6 +276,17 @@ async function runSynthesis() {
   }
 }
 
+function getPinnedBots() {
+  try { return new Set(JSON.parse(localStorage.getItem("pd_pinned_bots") ?? "[]")); } catch { return new Set(); }
+}
+
+function togglePinnedBot(id) {
+  const set = getPinnedBots();
+  if (set.has(id)) set.delete(id); else set.add(id);
+  try { localStorage.setItem("pd_pinned_bots", JSON.stringify([...set])); } catch {}
+  refreshProfiles();
+}
+
 async function cloneBot(p) {
   const res = await api.invoke("profiles:save", {
     ...p, id: crypto.randomUUID(), name: `${p.name} copy`,
