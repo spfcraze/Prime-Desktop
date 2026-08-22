@@ -141,6 +141,7 @@ const PALETTE_ACTIONS = [
       else if (!res.ok) showNotice(res.error, true);
   } },
   { title: "Restore full backup", kw: "backup restore import archive", run: async () => {
+      if (!confirm("Restore a backup? Bots with matching IDs are overwritten and group history is replaced.")) return;
       const res = await api.invoke("backup:restore");
       if (!res.ok) { showNotice(res.error, true); return; }
       if (!res.data) return;

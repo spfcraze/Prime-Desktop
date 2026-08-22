@@ -189,7 +189,7 @@ app.whenReady().then(async () => {
     handle("backup:export", async ({ bots, groupLog, dms }) => {
       const result = await dialog.showSaveDialog(win, {
         title: "Export full backup",
-        defaultPath: path.join(app.getPath("documents"), `prime-desktop-backup-${Date.now()}.json`),
+        defaultPath: path.join(app.getPath("documents"), `prime-desktop-backup-${new Date().toISOString().slice(0, 10)}.json`),
         filters: [{ name: "JSON", extensions: ["json"] }],
       });
       if (result.canceled || !result.filePath) return null;
