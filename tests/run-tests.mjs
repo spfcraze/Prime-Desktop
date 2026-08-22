@@ -342,6 +342,13 @@ test("profiles: schedule fields persist", () => {
   assert.equal(pmR.list().find((x) => x.id === "sched2").scheduleMinutes, null);
 });
 
+test("profiles: persona capped at 5000 chars", () => {
+  const pmP = new ProfileManager({ sdk: {}, host: stubHost, send: () => {}, storePath: path.join(os.tmpdir(), `pd-pers-${Date.now()}.json`) });
+  const long = "x".repeat(10000);
+  const cfg = pmP.save({ id: "cap1", name: "Capped", persona: long });
+  assert.equal(cfg.persona.length, 5000);
+});
+
 test("profiles: invalid thinking level falls back to medium", () => {
   const pm4 = new ProfileManager({ sdk: {}, host: stubHost, send: () => {}, storePath: path.join(os.tmpdir(), `pd-think-${Date.now()}.json`) });
   const cfg = pm4.save({ id: "think1", name: "Thinker", thinking: "extreme-ultra" });

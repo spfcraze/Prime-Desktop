@@ -165,7 +165,7 @@ export class ProfileManager {
       provider: cfg.provider || null, modelId: cfg.modelId || null,
       modelLabel: cfg.modelLabel || null,
       thinking: THINKING_LEVELS.has(cfg.thinking) ? cfg.thinking : "medium",
-      persona: String(cfg.persona ?? ""),
+      persona: String(cfg.persona ?? "").slice(0, 5000),
       worktree: !!cfg.worktree,
       cwd: (typeof cfg.cwd === "string" && cfg.cwd.trim()) ? cfg.cwd.trim() : null,
       muted: !!cfg.muted,
