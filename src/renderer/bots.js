@@ -188,10 +188,12 @@ function renderProfileList() {
     if (u && (u.input || u.output)) {
       const meta = document.createElement("div");
       meta.className = "pf-usage";
-      meta.title = `${u.requests} replies this session`;
+      const last = p.lastReplyAt ? " · last reply " + relTime(p.lastReplyAt) : "";
+      meta.title = `${u.requests} replies this session${last}`;
       meta.textContent = `↑${u.input >= 1000 ? (u.input / 1000).toFixed(1) + "k" : u.input} ↓${u.output >= 1000 ? (u.output / 1000).toFixed(1) + "k" : u.output} · $${u.cost.toFixed(4)}`;
       b.appendChild(meta);
     }
+    if (p.scheduleMinutes) b.innerHTML += '<span class="bot-scheduled" title="scheduled every ' + p.scheduleMinutes + ' min">⏰</span>';
     if (dmUnread.has(p.id)) b.innerHTML += '<span class="dm-unread" title="New DM reply">●</span>';
     b.addEventListener("click", (e) => {
       const act = e.target?.dataset?.act;
@@ -864,6 +866,7 @@ function finalizeProfileMessage(pid, message) {
   const text = parts.filter((c) => c.type === "text").map((c) => c.text).join("\n");
   if (message?.usage) applyLocalLifetime(pid, safeUsageForLifetime(message.usage));
   trackUsage(message?.usage, pid, p?.name);
+  if (p) p.lastReplyAt = Date.now();
   if (message?.usage) {
     const life = safeUsageForLifetime(message.usage);
     applyLocalLifetime(pid, life);
