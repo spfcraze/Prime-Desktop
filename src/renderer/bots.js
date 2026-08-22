@@ -1025,6 +1025,7 @@ function badgeTitleFor(p) {
   const kfmt = (n) => n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(n);
   return [
     p.modelLabel ? `model: ${p.modelLabel}` : null,
+    p.lastUsedModel && p.lastUsedModel !== p.modelId ? `⚠ actual model: ${p.lastUsedModel}` : null,
     `thinking: ${p.thinking ?? "medium"}`,
     p.worktree ? "own git worktree" : null,
     p.scheduleMinutes ? `scheduled every ${p.scheduleMinutes} min` : null,
