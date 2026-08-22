@@ -613,6 +613,7 @@ async function refreshSessions() {
   const res = await api.invoke("sessions:list");
   if (!res.ok) return;
   state.sessions = res.data ?? [];
+  $("sessions-count-label").textContent = `Sessions (${state.sessions.length})`;
   const list = $("session-list");
   list.innerHTML = "";
   let pinned = getPinned();
