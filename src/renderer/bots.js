@@ -894,13 +894,18 @@ function finalizeProfileMessage(pid, message) {
   // Always record the reply in its conversation log, even if the user has
   // switched views and the live bubble no longer exists.
   if (p && text) {
-    if (dmActivePid === pid) {
+    const isDm = dmActivePid === pid;
+    if (isDm) {
       const log = loadDm(pid);
       log.push({ role: "profile", text, ts: Date.now() });
       saveDm(pid);
     } else {
       groupLog.push({ role: "profile", profileId: pid, name: p.name, text, ts: Date.now() });
       saveGroupLog();
+    }
+    // desktop notification when user isn't looking at this conversation
+    if (!document.hasFocus()) {
+      notifyDone(`@${p.name} replied`, text.slice(0, 100));
     }
   }
   if (state.view !== "bot" || state.activeBotId !== pid) {

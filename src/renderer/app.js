@@ -77,6 +77,12 @@ $("scroll-bottom").addEventListener("click", () => {
   $("scroll-bottom").classList.add("hidden");
 });
 
+function baseFolder(fp) {
+  if (!fp) return "";
+  const parts = fp.replace(/\\/g, "/").split("/");
+  return parts[parts.length - 1] || "";
+}
+
 function relTime(ts) {
   const d = Date.now() - new Date(ts).getTime();
   const m = Math.floor(d / 60000);
@@ -660,7 +666,7 @@ async function refreshSessions() {
     const isPinned = pinned.has(s.path);
     if (isPinned) b.classList.add("pinned");
     const here = s.cwd && s.cwd === state.cwd ? '<span class="cwd-badge" title="Session in the current working directory">●</span>' : "";
-    b.innerHTML = `<span class="s-title">${isPinned ? "📌 " : ""}${esc(title)}</span><span class="s-meta">${esc(when)} ${here}</span>` +
+    b.innerHTML = `<span class="s-title">${isPinned ? "📌 " : ""}${esc(title)}</span><span class="s-meta">${esc(metaLine)} ${here}</span>` +
       `<span class="pin-btn" title="${isPinned ? "Unpin" : "Pin to top"}">${isPinned ? "📍" : "📌"}</span>`;
     b.querySelector(".pin-btn").addEventListener("click", (e) => {
       e.stopPropagation();
