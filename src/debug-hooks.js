@@ -20,7 +20,7 @@ export async function runDebugHooks(win) {
     const waitReady = async () => {
       for (let i = 0; i < 45; i++) {
         try {
-          const ready = await win.webContents.executeJavaScript(
+          const ready = await safeEval(
             'document.getElementById("conn-status").className.includes("ready")');
           if (ready) return true;
         } catch { /* renderer not ready yet */ }
@@ -190,7 +190,7 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] wt dump:", JSON.stringify(wtDump));
 
         // Verify scheduled bots palette action.
-        const schedDump = await win.webContents.executeJavaScript(`
+        const schedDump = await safeEval(`
           (async () => {
             openPalette();
             document.getElementById("palette-input").value = "scheduled";
@@ -349,7 +349,7 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] find dump:", JSON.stringify(findDump));
 
         // Verify statusline per-bot indicator.
-        const slDump = await win.webContents.executeJavaScript(`
+        const slDump = await safeEval(`
           (() => {
             try {
               setStreaming(true);
