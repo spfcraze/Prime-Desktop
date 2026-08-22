@@ -278,7 +278,8 @@ $("palette-input").addEventListener("input", (e) => {
       if (!res.ok) { list.innerHTML = `<div class="palette-empty">${esc(res.error)}</div>`; return; }
       for (const m of res.data.matches ?? []) {
         const when = m.modified ? new Date(m.modified).toLocaleDateString([], { month: "short", day: "numeric" }) : "";
-        addResult("📄", `${m.title}${when ? "  (" + when + ")" : ""}`, `__HTML__${hl(m.snippet)}`, () => openSession(m.path));
+        const folder = m.folder ? `  · ${m.folder}` : "";
+        addResult("📄", `${m.title}${when ? "  (" + when + ")" : ""}`, `__HTML__${hl(m.snippet)}${folder ? "  · " + esc(folder) : ""}`, () => openSession(m.path));
       }
       // group chat history lives outside session files
       const needle = term.toLowerCase();

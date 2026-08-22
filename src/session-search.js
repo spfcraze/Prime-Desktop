@@ -53,9 +53,11 @@ export async function searchSessions({ infos, readTail, term, maxMatches = 12, m
       if (!snippet) {
         snippet = raw.slice(Math.max(0, idx - 80), idx + 120).replace(/\s+/g, " ");
       }
+      const folder = path.dirname(info.path).split(path.sep).pop();
       matches.push({
         path: info.path,
         title: info.firstMessage?.slice(0, 70) ?? info.id,
+        folder,
         snippet,
       });
     } catch { /* unreadable session: skip */ }

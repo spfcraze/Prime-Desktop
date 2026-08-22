@@ -16,6 +16,20 @@ export async function runDebugHooks(win) {
   };
   if (process.env.PRIME_DESKTOP_SHOT) {
     const shotPath = process.env.PRIME_DESKTOP_SHOT;
+    // wait for the app to finish booting before running verification dumps
+    const waitReady = async () => {
+      for (let i = 0; i < 45; i++) {
+        try {
+          const ready = await win.webContents.executeJavaScript(
+            'document.getElementById("conn-status").className.includes("ready")');
+          if (ready) return true;
+        } catch { /* renderer not ready yet */ }
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+      return false;
+    };
+    const booted = await waitReady();
+    console.log("[prime-desktop] boot settled:", booted);
     setTimeout(async () => {
       try {
         const image = await win.webContents.capturePage();
