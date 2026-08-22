@@ -413,7 +413,20 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] wb dump:", JSON.stringify(wbDump));
 
 
-        // Light probe: snippet highlight logic (indexOf-based, template-safe).
+        // Verify pinned bots + usage line.
+        const pbDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            togglePinnedBot(state.profiles[0].id);
+            await refreshProfiles();
+            const firstPinned = document.querySelector("#profile-list .profile-item").classList.contains("pinned-bot");
+            const usageShown = [...document.querySelectorAll(".pf-usage")].some((x) => x.textContent.includes("↑"));
+            await refreshSessions();
+            return { firstPinned, usageShown };
+          })()
+        `);
+        console.log("[prime-desktop] pb dump:", JSON.stringify(pbDump));
+
+        // Verify concurrent-round guard.
         const hlDump = await win.webContents.executeJavaScript(`
           (() => {
             try {

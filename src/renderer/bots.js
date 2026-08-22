@@ -154,6 +154,8 @@ async function refreshProfiles() {
   const res = await api.invoke("profiles:list");
   if (!res.ok) return;
   state.profiles = res.data ?? [];
+  const pins = getPinnedBots();
+  state.profiles.sort((a, b2) => (pins.has(b2.id) ? 1 : 0) - (pins.has(a.id) ? 1 : 0));
   renderProfileList();
   syncBotSchedules();
 }
@@ -173,6 +175,7 @@ function renderProfileList() {
         <button data-act="clone" title="Clone this bot">⧉</button>
         ${p.worktree ? '<button data-act="merge" title="Merge worktree changes into the main working tree">⇩</button>' : ""}
         <button data-act="mute" title="${p.muted ? "Unmute bot (include in @all / parallel)" : "Mute bot (excluded from @all / parallel)"}">${p.muted ? "🔇" : "🔊"}</button>
+        ${p.muted ? "" : '<button data-act="pin" title="' + (getPinnedBots().has(p.id) ? "Unpin" : "Pin to top") + '">📌</button>'}
         <button data-act="edit" title="Edit">✎</button>
         <button data-act="del" title="Delete">✕</button>
       </span>`;
@@ -180,6 +183,15 @@ function renderProfileList() {
     const working = state.roundQueue.includes(p.id) || state.parallelPending.has(p.id)
       || state.activeProfileId === p.id || dmActivePid === p.id;
     if (working) b.innerHTML += '<span class="bot-working" title="working now">⏳</span>';
+    if (getPinnedBots().has(p.id)) b.classList.add("pinned-bot");
+    const u = state.usageBySpeaker.get(p.id);
+    if (u && (u.input || u.output)) {
+      const meta = document.createElement("div");
+      meta.className = "pf-usage";
+      meta.title = `${u.requests} replies this session`;
+      meta.textContent = `↑${u.input >= 1000 ? (u.input / 1000).toFixed(1) + "k" : u.input} ↓${u.output >= 1000 ? (u.output / 1000).toFixed(1) + "k" : u.output} · $${u.cost.toFixed(4)}`;
+      b.appendChild(meta);
+    }
     if (dmUnread.has(p.id)) b.innerHTML += '<span class="dm-unread" title="New DM reply">●</span>';
     b.addEventListener("click", (e) => {
       const act = e.target?.dataset?.act;
@@ -187,6 +199,7 @@ function renderProfileList() {
       if (act === "del") { deleteProfile(p); return; }
       if (act === "merge") { showWorktreeMenu(p, e); return; }
       if (act === "mute") { toggleMute(p); return; }
+      if (act === "pin") { togglePinnedBot(p.id); return; }
       if (act === "dm") { openBotDm(p); return; }
       if (act === "clone") { cloneBot(p); return; }
       mentionProfile(p);

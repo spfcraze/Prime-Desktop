@@ -103,6 +103,20 @@ const PALETTE_ACTIONS = [
     input.value = "Produce a concise after-action review of the work in this session so far: (1) goal(s), (2) actions taken including files changed, (3) result and how it was verified, (4) risks and recommended next steps.";
     sendPrompt();
   } },
+  { title: "Bot usage report (this session)", kw: "bots usage tokens cost report", run: () => {
+      toggleDock(true);
+      document.querySelector('.dock-tab[data-tab="preview"]').click();
+      $("preview-title").textContent = "Bot usage — this session";
+      const rows = [["bot", "input", "output", "cost", "replies"]];
+      for (const [sid, s] of state.usageBySpeaker) {
+        const label = sid === "assistant" ? "assistant" : (profileById(sid)?.name ?? sid);
+        rows.push([label, String(s.input), String(s.output), "$" + s.cost.toFixed(4), String(s.requests)]);
+      }
+      $("preview-content").innerHTML = "";
+      const pre = document.createElement("pre");
+      pre.textContent = rows.map((r2) => r2.join("  |  ")).join("\n") || "(no usage yet)";
+      $("preview-content").appendChild(pre);
+  } },
   { title: "Export all bots as JSON", kw: "bots export share json profiles", run: () => exportBots() },
   { title: "Reset a bot's session memory", kw: "bot reset memory fresh session clear brain", run: async () => {
       const p = state.profiles.find((x) => !x.muted) ?? state.profiles[0];
