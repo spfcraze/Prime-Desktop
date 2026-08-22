@@ -6,7 +6,7 @@
 > the app broken: `node --check` every touched file and run one regression
 > PRIME_DESKTOP_SHOT pass before finishing a turn.
 
-## Bot features (user priority — watcher focuses here)
+## Bot features (COMPLETE — all items shipped; watcher monitors + adds new ideas as requested)
 + [x] 2026-08-21 Lifetime per-bot usage tracking: tokens/cost/replies accumulate in profiles.json across restarts; badge tooltips show both session and lifetime lines; roundtrip-tested (35 tests)
 + [x] 2026-08-21 Scheduled autonomous check-ins: per-bot recurring prompt (minutes + custom prompt in the editor); skips ticks when the tab is hidden or bots busy; reply lands in the bot's DM with unread badge — schedule fields roundtrip-tested (33 tests)
 + [x] 2026-08-21 Bot activity dock tab — live reverse-chronological feed (replies, tools, merges, resets, clones; capped at 200, lazy render, Copy feed button)
