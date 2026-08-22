@@ -54,6 +54,7 @@
 - [x] 2026-08-21 README now embeds a real screenshot; version bumped to 0.3.0
 
 ## Code health (watcher turn)
+- [x] 2026-08-21 Session filter clear button (visible when text present)
 - [x] 2026-08-21 Badge tooltips show ⚠ warning when the actual model differs from the configured model (silent fallback detection)
 - [x] 2026-08-21 Accessibility: aria-labels on icon-only buttons (stop, attach, theme, dock)
 - [x] 2026-08-21 Badge tooltips show last-reply time; synthesis replies marked ✦ in the Activity feed

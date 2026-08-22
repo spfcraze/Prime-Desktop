@@ -17,7 +17,10 @@
       <button id="new-chat" class="btn primary">+ New chat</button>
       <div class="side-section">
         <div class="side-label" id="sessions-count-label">Sessions</div>
-        <input id="session-filter" class="session-filter" placeholder="filter…" autocomplete="off" />
+        <div style="position:relative;flex:1">
+          <input id="session-filter" class="session-filter" placeholder="filter…" autocomplete="off" style="width:100%" />
+          <button id="filter-clear" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none;border:none;color:var(--text-faint);cursor:pointer;font-size:12px;display:none;padding:2px" aria-label="Clear filter">✕</button>
+        </div>
         <div id="session-list" class="session-list"></div>
       </div>
       <div class="side-section profiles-section">

@@ -671,9 +671,13 @@ let sessionFilterTimer = null;
 $("session-filter")?.addEventListener("input", (e) => {
   clearTimeout(sessionFilterTimer);
   sessionFilterTimer = setTimeout(() => refreshSessions(), 200);
+  const cb = $("filter-clear");
+  if (cb) cb.style.display = e.target.value ? "block" : "none";
 });
 $("session-filter")?.addEventListener("keydown", async (e) => {
   if (e.key === "Escape") { e.target.value = ""; refreshSessions(); e.target.blur(); }
+  const clearBtn = $("filter-clear");
+  if (clearBtn) clearBtn.style.display = e.target.value ? "block" : "none";
   if (e.key === "Enter") {
     const first = document.querySelector("#session-list .session-item");
     if (first) { e.preventDefault(); first.click(); e.target.blur(); }
