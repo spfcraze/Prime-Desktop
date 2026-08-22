@@ -99,7 +99,8 @@ function addUserBubble(text, images) {
   const b = document.createElement("div");
   b.className = "bubble";
   b.title = timeStr();
-  b.textContent = text;
+  if (text) b.textContent = text;
+  addCopyMessageButton(b, () => text ?? "");
   wrap.appendChild(b);
   for (const img of images ?? []) {
     if (!img?.dataUrl) continue;

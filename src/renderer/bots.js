@@ -619,6 +619,12 @@ async function openBotDm(p) {
   }
   for (const m of visible) renderDmMessage(p, m);
   input.placeholder = `Private chat with ${(p.emoji ?? "")} ${p.name} — Enter to send`;
+  const dmMeta = [
+    p.modelLabel ? `model: ${p.modelLabel}` : null,
+    `thinking: ${p.thinking ?? "medium"}`,
+    (p.persona ?? "").replace(/\s+/g, " ").slice(0, 80) || null,
+  ].filter(Boolean).join(" · ");
+  addSystemNote(`💬 Private chat with @${p.name}${dmMeta ? " — " + dmMeta : ""}`);
   if (p.worktree) {
     const st = await api.invoke("profile:worktree:status", p.id).catch(() => null);
     const exists = st?.ok ? st.data.exists !== false : false;

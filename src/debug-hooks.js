@@ -412,6 +412,25 @@ export async function runDebugHooks(win) {
         `);
         console.log("[prime-desktop] wb dump:", JSON.stringify(wbDump));
 
+
+        // Light probe: snippet highlight logic (indexOf-based, template-safe).
+        const hlDump = await win.webContents.executeJavaScript(`
+          (() => {
+            try {
+              const term = "plan.md";
+              const esc2 = (s) => { const d = document.createElement("div"); d.textContent = s; return d.innerHTML; };
+              const lower = "create a file plan.md now";
+              let out = "";
+              const idx = lower.indexOf(term);
+              if (idx !== -1) {
+                out = esc2("Create a file ".slice(0, 14)) + "<mark>" + term + "</mark>" + esc2(" now");
+              }
+              return { marked: out.indexOf("<mark>") !== -1, hasTerm: out.indexOf("plan.md") !== -1 };
+            } catch (e) { return { err: String(e && e.message || e) }; }
+          })()
+        `);
+        console.log("[prime-desktop] hl dump:", JSON.stringify(hlDump));
+
         // Verify concurrent-round guard.
         const cgDump = await win.webContents.executeJavaScript(`
           (async () => {

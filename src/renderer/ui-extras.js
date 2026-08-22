@@ -208,7 +208,11 @@ $("palette-input").addEventListener("input", (e) => {
         b.addEventListener("click", () => { closePalette(); run(); });
         const tip = document.createElement("div");
         tip.className = "find-snippet";
-        tip.textContent = snippet;
+        if (String(snippet).startsWith("__HTML__")) {
+          tip.innerHTML = DOMPurify.sanitize(String(snippet).slice(8), { ALLOWED_TAGS: ["mark"] });
+        } else {
+          tip.textContent = snippet;
+        }
         b.appendChild(tip);
         list.appendChild(b);
         paletteFiltered.push({ title, run });
@@ -254,7 +258,7 @@ $("palette-input").addEventListener("input", (e) => {
             if (!hay.includes(needle)) continue;
             const idx2 = hay.indexOf(needle);
             const snippet = `${m.role === "user" ? "you" : p?.name ?? "bot"}: ${m.text.slice(Math.max(0, idx2 - 40), idx2 + 100)}`;
-            addResult("💬", `DM with ${p?.name ?? pid}`, snippet, async () => {
+            addResult("💬", `DM with ${p?.name ?? pid}`, `__HTML__${hl(snippet)}`, async () => {
               await openBotDm(p);
               scrollToDmMatch(p, term);
             });

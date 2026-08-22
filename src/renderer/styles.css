@@ -594,3 +594,7 @@ body.light #transcript .tool-card { background: #fafafc; }
   font-family: var(--sans);
 }
 .load-earlier:hover { background: var(--accent-soft); }
+
+.msg-user .bubble { position: relative; }
+.copy-msg-btn {
+  position: absolute; top: 6px; right: 8px;
