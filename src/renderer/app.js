@@ -77,11 +77,7 @@ $("scroll-bottom").addEventListener("click", () => {
   $("scroll-bottom").classList.add("hidden");
 });
 
-function baseFolder(fp) {
-  if (!fp) return "";
-  const parts = fp.replace(/\\/g, "/").split("/");
-  return parts[parts.length - 1] || "";
-}
+
 
 function relTime(ts) {
   const d = Date.now() - new Date(ts).getTime();
@@ -663,6 +659,8 @@ async function refreshSessions() {
     b.dataset.path = s.path;
     const title = s.name || s.firstMessage || s.id?.slice(0, 8) || "(untitled)";
     const when = s.modified ? relTime(s.modified) : "";
+    const projFolder = s.cwd ? s.cwd.replace(/\/+/g, "/").split("/").pop() : "";
+    const metaLine = [when, projFolder].filter(Boolean).join(" · ");
     const isPinned = pinned.has(s.path);
     if (isPinned) b.classList.add("pinned");
     const here = s.cwd && s.cwd === state.cwd ? '<span class="cwd-badge" title="Session in the current working directory">●</span>' : "";
