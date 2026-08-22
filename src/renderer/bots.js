@@ -903,7 +903,8 @@ function finalizeProfileMessage(pid, message) {
     renderProfileList();
   }
   if (p && text && typeof recordActivity === "function") {
-    recordActivity({ pid, text: (dmActivePid === pid ? "DM reply: " : "group reply: ") + text.replace(/\s+/g, " ").slice(0, 90) });
+    const prefix = state.synthesis ? "✦ synthesis: " : (dmActivePid === pid ? "DM reply: " : "group reply: ");
+    recordActivity({ pid, text: prefix + text.replace(/\s+/g, " ").slice(0, 90) });
   }
   if (!live) return;
   live.textEl.innerHTML = text ? md(text) : "<em>(no text reply)</em>";
@@ -911,6 +912,11 @@ function finalizeProfileMessage(pid, message) {
   addCopyMessageButton(live.bubble, () => live.textEl.innerText);
   speakText(text);
   live.el.dataset.searchText = `${p?.name ?? ""} ${text}`;
+  if (!badge.title.includes("last reply")) badge.title += ` · last reply ${replyTs}`;
+  if (state.view !== "bot" || state.activeBotId !== pid) {
+    dmUnread.add(pid);
+    renderProfileList();
+  }
   scrollBottom(false);
 }
 
