@@ -645,3 +645,27 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
   animation-iteration-count: 1 !important;
   transition-duration: 0.01ms !important;
 }
+
+/* ---------- context usage bar ---------- */
+#context-bar-wrap {
+  max-width: 860px; margin: 4px auto 0;
+  display: flex; align-items: center; gap: 8px; padding: 0 24px;
+}
+#context-bar-label {
+  font-size: 10.5px; color: var(--text-faint); white-space: nowrap;
+  font-family: var(--mono);
+}
+#context-bar-track {
+  flex: 1; height: 4px; background: var(--bg-hover); border-radius: 2px;
+  overflow: hidden; position: relative;
+}
+#context-bar-fill {
+  height: 100%; border-radius: 2px;
+  background: var(--ok); transition: width 0.5s ease, background 0.5s ease;
+  min-width: 2px;
+}
+#context-bar-wrap.warning #context-bar-fill { background: var(--warn); }
+#context-bar-wrap.danger #context-bar-fill { background: var(--danger); }
+#context-bar-wrap.danger #context-bar-label { color: var(--danger); font-weight: 600; }
+#context-bar-wrap.warning #context-bar-label { color: var(--warn); }
+#context-compact-btn { flex-shrink: 0; }

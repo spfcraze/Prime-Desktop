@@ -197,25 +197,50 @@ function renderUsage() {
   const fmt = (n) => n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(n);
   $("usage-stat").textContent = `↑${fmt(u.input)} ↓${fmt(u.output)} · $${u.cost.toFixed(4)}`;
   $("usage-stat").title = `${u.requests} responses this session`;
-  // context-window pressure warning
+
+  // visual context usage bar
+  const wrap = $("context-bar-wrap");
+  const fill = $("context-bar-fill");
+  const label = $("context-bar-label");
+  const compactBtn = $("context-compact-btn");
+  if (!wrap || !fill || !label) return;
+
   const ctx = state.modelContext;
-  const el = $("usage-stat");
-  el.classList.remove("warn", "danger");
-  if (ctx && u.input > 0) {
-    const pct = u.input / ctx;
-    if (pct > 0.9) {
-      el.classList.add("danger");
-      el.title += ` — context nearly full (${Math.round(pct * 100)}% of ${fmt(ctx)}); run Compact (Ctrl+K)`;
-      if (!state.ctxWarned) { state.ctxWarned = true; showNotice("Context window nearly full — consider Compact (Ctrl+K → Compact context)."); }
-    } else if (pct > 0.7) {
-      el.classList.add("warn");
-      el.title += ` — ${Math.round(pct * 100)}% of the ${fmt(ctx)} context window used`;
-      state.ctxWarned = false;
-    } else {
-      state.ctxWarned = false;
-    }
+  if (!ctx || u.input === 0) {
+    wrap.classList.add("hidden");
+    return;
+  }
+  wrap.classList.remove("hidden");
+
+  const pct = Math.min(u.input / ctx, 1);
+  const pctStr = Math.round(pct * 100);
+  fill.style.width = Math.max(pct * 100, 2) + "%";
+
+  wrap.classList.remove("warning", "danger");
+  compactBtn.style.display = "none";
+  label.classList.remove("danger");
+
+  if (pct > 0.9) {
+    wrap.classList.add("danger");
+    label.textContent = `Context ${pctStr}% full — ${fmt(ctx - u.input)} tokens remaining`;
+    compactBtn.style.display = "";
+  } else if (pct > 0.7) {
+    wrap.classList.add("warning");
+    label.textContent = `Context ${pctStr}% full — consider compacting soon`;
+    compactBtn.style.display = "";
+  } else {
+    label.textContent = `Context ${pctStr}% of ${fmt(ctx)}`;
   }
 }
+
+// compact button click
+$("context-compact-btn")?.addEventListener("click", () => {
+  showNotice("Compacting context…");
+  api.invoke("compact").then((res) => {
+    if (res.ok) { showNotice("Context compacted ✓"); setTimeout(hideNotice, 4000); }
+    else showNotice(res.error, true);
+  });
+});
 
 let ttsQueue = [];
 function speakText(text) {
