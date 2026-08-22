@@ -334,6 +334,22 @@ export async function runDebugHooks(win) {
         `);
         console.log("[prime-desktop] find dump:", JSON.stringify(findDump));
 
+        // Verify statusline per-bot indicator.
+        const slDump = await win.webContents.executeJavaScript(`
+          (() => {
+            try {
+              setStreaming(true);
+              dmActivePid = state.profiles[0].id;
+              updateStatusLine();
+              const text = document.getElementById("status-left").textContent;
+              dmActivePid = null;
+              setStreaming(false);
+              return { text };
+            } catch (e) { return { err: String(e && e.message || e) }; }
+          })()
+        `);
+        console.log("[prime-desktop] sl dump:", JSON.stringify(slDump));
+
         // Verify bot-context invalidation helper.
         const amnDump = await safeEval(
           `({ hasFn: typeof invalidateBotContext === "function",

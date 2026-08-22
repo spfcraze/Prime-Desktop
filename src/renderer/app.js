@@ -540,8 +540,20 @@ function updateWindowTitle() {
   } catch {}
 }
 
+function updateStatusLine() {
+  const el = $("status-left");
+  if (!el) return;
+  const parts = [];
+  const activeBot = profileById(state.activeProfileId ?? "") || profileById(state.activeBotId ?? "")
+    || (dmActivePid ? profileById(dmActivePid) : null);
+  if (activeBot && typeof activeBot === "object") parts.push(`@${activeBot.name} responding…`);
+  if (state.roundQueue.length > 0) parts.push(`${state.roundQueue.length} queued`);
+  el.textContent = parts.join(" · ");
+}
+
 function setStreaming(v) {
   state.streaming = v;
+  updateStatusLine();
   updateWindowTitle();
   $("stop-btn").classList.toggle("hidden", !v);
   $("send-btn").classList.toggle("hidden", v);
