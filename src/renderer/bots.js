@@ -836,6 +836,17 @@ function ensureProfileAssistant(p) {
   return live;
 }
 
+function applyLocalLifetime(pid, usage) {
+  const p = profileById(pid);
+  if (!p) return;
+  const cur = normalizeLifetime(p.lifetimeUsage);
+  cur.input += usage?.input ?? 0;
+  cur.output += usage?.output ?? 0;
+  cur.cost += usage?.cost?.total ?? 0;
+  cur.requests += 1;
+  p.lifetimeUsage = cur;
+}
+
 function safeUsageForLifetime(usage) {
   return {
     input: usage?.input ?? 0,
@@ -851,8 +862,16 @@ function finalizeProfileMessage(pid, message) {
   state.liveProfiles.delete(pid);
   const parts = Array.isArray(message?.content) ? message.content : [];
   const text = parts.filter((c) => c.type === "text").map((c) => c.text).join("\n");
+  if (message?.usage) applyLocalLifetime(pid, safeUsageForLifetime(message.usage));
   trackUsage(message?.usage, pid, p?.name);
-  if (message?.usage) api.invoke("profile:record-usage", pid, safeUsageForLifetime(message.usage));
+  if (message?.usage) {
+    const life = safeUsageForLifetime(message.usage);
+    applyLocalLifetime(pid, life);
+    api.invoke("profile:record-usage", pid, {
+      input: life.input, output: life.output,
+      cost: life.cost, requests: life.requests,
+    });
+  }
   // Always record the reply in its conversation log, even if the user has
   // switched views and the live bubble no longer exists.
   if (p && text) {
