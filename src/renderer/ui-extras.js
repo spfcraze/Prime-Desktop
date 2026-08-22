@@ -130,7 +130,13 @@ const PALETTE_ACTIONS = [
       $("preview-content").appendChild(pre);
   } },
   { title: "Export full backup (bots + chats)", kw: "backup export full archive bots chats", run: async () => {
-      const res = await api.invoke("backup:export", { groupLog });
+      // collect DM histories from localStorage
+      const dms = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith("pd_dm_")) dms[k] = localStorage.getItem(k);
+      }
+      const res = await api.invoke("backup:export", { groupLog, dms });
       if (res.ok && res.data) showNotice(`Backup saved to ${res.data.saved}`);
       else if (!res.ok) showNotice(res.error, true);
   } },
@@ -143,6 +149,10 @@ const PALETTE_ACTIONS = [
         groupLog.length = 0; groupLog.push(...res.data.groupLog); saveGroupLog();
         for (const k of Object.keys(lastContextIdx)) delete lastContextIdx[k];
         if (state.view === "group") { tInner.innerHTML = ""; renderGroupEntries(groupLog.slice(-groupRenderWindow)); }
+      }
+      if (res.data.dms && typeof res.data.dms === "object") {
+        for (const [k, v] of Object.entries(res.data.dms)) localStorage.setItem(k, v);
+        dmLogs.clear(); // force reload from storage on next open
       }
       await refreshProfiles(); syncBotSchedules();
       setTimeout(hideNotice, 6000);

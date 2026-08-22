@@ -186,7 +186,7 @@ app.whenReady().then(async () => {
     handle("profile:abort", (id) => profileManager.abort(id));
     handle("profile:reset", (id) => { profileManager.disposeSession(id); return { reset: true }; });
     handle("profile:compact", async (id) => safe(await profileManager.compact(id)));
-    handle("backup:export", async ({ bots, groupLog }) => {
+    handle("backup:export", async ({ bots, groupLog, dms }) => {
       const result = await dialog.showSaveDialog(win, {
         title: "Export full backup",
         defaultPath: path.join(app.getPath("documents"), `prime-desktop-backup-${Date.now()}.json`),
@@ -198,6 +198,7 @@ app.whenReady().then(async () => {
         exportedAt: new Date().toISOString(),
         profiles: profileManager.list(),
         groupLog: Array.isArray(groupLog) ? groupLog.slice(-1000) : [],
+        dms: dms && typeof dms === "object" ? dms : {},
       };
       await fsp.writeFile(result.filePath, JSON.stringify(payload, null, 2), "utf8");
       return { saved: result.filePath };
@@ -216,7 +217,11 @@ app.whenReady().then(async () => {
           try { profileManager.save(cfg); restoredBots++; } catch { /* skip invalid */ }
         }
       }
-      return { restoredBots, groupLog: Array.isArray(payload.groupLog) ? payload.groupLog : [] };
+      return {
+        restoredBots,
+        groupLog: Array.isArray(payload.groupLog) ? payload.groupLog : [],
+        dms: payload.dms && typeof payload.dms === "object" ? payload.dms : {},
+      };
     });
     handle("profile:record-usage", (id, usage) => {
       if (usage && usage.__reset) { profileManager.resetLifetimeUsage(id); return { reset: true }; }
