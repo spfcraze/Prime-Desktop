@@ -598,3 +598,5 @@ body.light #transcript .tool-card { background: #fafafc; }
 .msg-user .bubble { position: relative; }
 .copy-msg-btn {
   position: absolute; top: 6px; right: 8px;
+.phase-tag { font-size: 10px; color: var(--warn); margin-right: 6px; font-weight: 600; }
+.phase-tag.phase-result { color: var(--ok); }

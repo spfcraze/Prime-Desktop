@@ -920,6 +920,18 @@ function finalizeProfileMessage(pid, message) {
   addCopyMessageButton(live.bubble, () => live.textEl.innerText);
   speakText(text);
   live.el.dataset.searchText = `${p?.name ?? ""} ${text}`;
+  // visual distinction for orchestration phases
+  if (state.synthesisParticipants?.has(pid)) {
+    const tag = document.createElement("span");
+    tag.className = "phase-tag";
+    tag.textContent = "✦ parallel round";
+    badge.prepend(tag);
+  } else if (synthesisResultPid === pid) {
+    const tag = document.createElement("span");
+    tag.className = "phase-tag phase-result";
+    tag.textContent = "✦ synthesis result";
+    badge.prepend(tag);
+  }
   if (!badge.title.includes("last reply")) badge.title += ` · last reply ${replyTs}`;
   if (state.view !== "bot" || state.activeBotId !== pid) {
     dmUnread.add(pid);
