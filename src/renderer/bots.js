@@ -126,6 +126,7 @@ async function sendPrompt() {
     // Orca-style fan-out: every mentioned bot works simultaneously.
     state.fanoutStartIdx = groupLog.length; // replies after this are this round's
     state.parallelPending = new Set(mentions);
+    state.synthesisParticipants = new Set(mentions);
     state.roundActive = true;
     setStreaming(true);
     for (const pid of mentions) {
@@ -903,7 +904,8 @@ function finalizeProfileMessage(pid, message) {
     renderProfileList();
   }
   if (p && text && typeof recordActivity === "function") {
-    const prefix = state.synthesis ? "✦ synthesis: " : (dmActivePid === pid ? "DM reply: " : "group reply: ");
+    const isSynth = state.synthesisParticipants?.has(pid);
+    const prefix = isSynth ? "✦ synthesis: " : (dmActivePid === pid ? "DM reply: " : "group reply: ");
     recordActivity({ pid, text: prefix + text.replace(/\s+/g, " ").slice(0, 90) });
   }
   if (!live) return;
@@ -966,6 +968,7 @@ function handleProfileEvent(pid, event) {
         if (state.parallelPending.size === 0 && state.roundQueue.length === 0) {
           if (state.synthesis) { runSynthesis(); return; }
           state.roundActive = false;
+          state.synthesisParticipants = null;
           setStreaming(false);
           renderProfileList();
         }
