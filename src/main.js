@@ -186,6 +186,38 @@ app.whenReady().then(async () => {
     handle("profile:abort", (id) => profileManager.abort(id));
     handle("profile:reset", (id) => { profileManager.disposeSession(id); return { reset: true }; });
     handle("profile:compact", async (id) => safe(await profileManager.compact(id)));
+    handle("backup:export", async ({ bots, groupLog }) => {
+      const result = await dialog.showSaveDialog(win, {
+        title: "Export full backup",
+        defaultPath: path.join(app.getPath("documents"), `prime-desktop-backup-${Date.now()}.json`),
+        filters: [{ name: "JSON", extensions: ["json"] }],
+      });
+      if (result.canceled || !result.filePath) return null;
+      const payload = {
+        format: "prime-desktop-backup/v1",
+        exportedAt: new Date().toISOString(),
+        profiles: profileManager.list(),
+        groupLog: Array.isArray(groupLog) ? groupLog.slice(-1000) : [],
+      };
+      await fsp.writeFile(result.filePath, JSON.stringify(payload, null, 2), "utf8");
+      return { saved: result.filePath };
+    });
+    handle("backup:restore", async () => {
+      const result = await dialog.showOpenDialog(win, {
+        title: "Restore backup",
+        filters: [{ name: "JSON", extensions: ["json"] }],
+        properties: ["openFile"],
+      });
+      if (result.canceled || !result.filePaths[0]) return null;
+      const payload = JSON.parse(await fsp.readFile(result.filePaths[0], "utf8"));
+      let restoredBots = 0;
+      if (Array.isArray(payload.profiles)) {
+        for (const cfg of payload.profiles) {
+          try { profileManager.save(cfg); restoredBots++; } catch { /* skip invalid */ }
+        }
+      }
+      return { restoredBots, groupLog: Array.isArray(payload.groupLog) ? payload.groupLog : [] };
+    });
     handle("profile:record-usage", (id, usage) => {
       if (usage && usage.__reset) { profileManager.resetLifetimeUsage(id); return { reset: true }; }
       profileManager.recordUsage(id, usage);

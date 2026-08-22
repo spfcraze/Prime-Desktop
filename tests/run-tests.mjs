@@ -379,5 +379,20 @@ test("profiles: resetLifetimeUsage clears counters", () => {
   assert.equal(cfg.lifetimeUsage.input, 0);
 });
 
+test("backup: payload roundtrip restores bots into a fresh store", async () => {
+  const fsp = await import("node:fs/promises");
+  const s1 = path.join(os.tmpdir(), `pd-bk-1-${Date.now()}.json`);
+  const pm1 = new ProfileManager({ sdk: {}, host: stubHost, send: () => {}, storePath: s1 });
+  pm1.save({ id: "bk1", name: "BackupBot", persona: "p", worktree: false });
+  const exported = JSON.parse(await fsp.readFile(s1, "utf8"));
+  assert.equal(exported.profiles.length, 1);
+  const s2 = path.join(os.tmpdir(), `pd-bk-2-${Date.now()}.json`);
+  const pm2 = new ProfileManager({ sdk: {}, host: stubHost, send: () => {}, storePath: s2 });
+  let n = 0;
+  for (const cfg of exported.profiles) { pm2.save(cfg); n++; }
+  assert.equal(n, 1);
+  assert.equal(pm2.list()[0].name, "BackupBot");
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

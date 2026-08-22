@@ -129,6 +129,24 @@ const PALETTE_ACTIONS = [
       pre.textContent = rows.map((r2) => r2.join("  |  ")).join("\n") || "(no usage yet)";
       $("preview-content").appendChild(pre);
   } },
+  { title: "Export full backup (bots + chats)", kw: "backup export full archive bots chats", run: async () => {
+      const res = await api.invoke("backup:export", { groupLog });
+      if (res.ok && res.data) showNotice(`Backup saved to ${res.data.saved}`);
+      else if (!res.ok) showNotice(res.error, true);
+  } },
+  { title: "Restore full backup", kw: "backup restore import archive", run: async () => {
+      const res = await api.invoke("backup:restore");
+      if (!res.ok) { showNotice(res.error, true); return; }
+      if (!res.data) return;
+      showNotice(`Restored ${res.data.restoredBots} bots`);
+      if (Array.isArray(res.data.groupLog)) {
+        groupLog.length = 0; groupLog.push(...res.data.groupLog); saveGroupLog();
+        for (const k of Object.keys(lastContextIdx)) delete lastContextIdx[k];
+        if (state.view === "group") { tInner.innerHTML = ""; renderGroupEntries(groupLog.slice(-groupRenderWindow)); }
+      }
+      await refreshProfiles(); syncBotSchedules();
+      setTimeout(hideNotice, 6000);
+  } },
   { title: "Export all bots as JSON", kw: "bots export share json profiles", run: () => exportBots() },
   { title: "Reset a bot's session memory", kw: "bot reset memory fresh session clear brain", run: async () => {
       const p = state.profiles.find((x) => !x.muted) ?? state.profiles[0];
