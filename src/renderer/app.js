@@ -688,6 +688,9 @@ async function refreshSessions() {
     try { localStorage.setItem("pd_pinned", JSON.stringify([...pinned])); } catch {}
   }
   const query = ($("session-filter")?.value ?? "").trim().toLowerCase();
+  const sortBy = $("session-sort")?.value ?? "date-desc";
+  const groupByProject = $("session-group-by-project")?.checked ?? false;
+
   const pool = state.sessions.filter((s) => {
     if (!query) return true;
     return (s.firstMessage ?? "").toLowerCase().includes(query)
@@ -695,58 +698,89 @@ async function refreshSessions() {
       || (s.cwd ?? "").toLowerCase().includes(query)
       || (s.id ?? "").toLowerCase().includes(query);
   });
-  const sorted = pool.sort((a, b) =>
-    (pinned.has(b.path) ? 1 : 0) - (pinned.has(a.path) ? 1 : 0));
-  for (const s of sorted) {
-    const b = document.createElement("button");
-    b.className = "session-item";
-    b.dataset.path = s.path;
-    const title = s.name || s.firstMessage || s.id?.slice(0, 8) || "(untitled)";
-    const when = s.modified ? relTime(s.modified) : "";
-    const projFolder = s.cwd ? s.cwd.replace(/\/+/g, "/").split("/").pop() : "";
-    const metaLine = [when, projFolder].filter(Boolean).join(" · ");
-    const isPinned = pinned.has(s.path);
-    if (isPinned) b.classList.add("pinned");
-    const here = s.cwd && s.cwd === state.cwd ? '<span class="cwd-badge" title="Session in the current working directory">●</span>' : "";
-    b.innerHTML = `<span class="s-title">${isPinned ? "📌 " : ""}${esc(title)}</span><span class="s-meta">${esc(metaLine)} ${here}</span>` +
-      `<span class="pin-btn" title="${isPinned ? "Unpin" : "Pin to top"}">${isPinned ? "📍" : "📌"}</span>`;
-    b.querySelector(".pin-btn").addEventListener("click", (e) => {
-      e.stopPropagation();
-      togglePin(s.path);
-    });
-    b.addEventListener("click", () => openSession(s.path));
-    // double-click to rename
-    b.addEventListener("dblclick", (e) => {
-      e.stopPropagation();
-      const titleEl = b.querySelector(".s-title");
-      if (!titleEl || titleEl.querySelector("input")) return;
-      const oldName = s.name || "";
-      const inp = document.createElement("input");
-      inp.className = "session-rename-input";
-      inp.value = oldName;
-      inp.placeholder = "Session name…";
-      titleEl.textContent = "";
-      titleEl.appendChild(inp);
-      inp.focus();
-      inp.select();
-      const commit = async () => {
-        const newName = inp.value.trim();
-        titleEl.textContent = newName || oldName || s.id?.slice(0, 8) || "(untitled)";
-        if (newName && newName !== oldName) {
-          await api.invoke("session:rename", s.path, newName);
-          refreshSessions();
-        }
-      };
-      inp.addEventListener("keydown", (ev) => {
-        if (ev.key === "Enter") { ev.preventDefault(); inp.blur(); }
-        if (ev.key === "Escape") { inp.blur(); }
-      });
-      inp.addEventListener("blur", commit);
-    });
-    list.appendChild(b);
-  }
+
+  let sorted = [...pool];
+  if (sortBy === "date-asc") sorted.sort((a, b) => new Date(a.modified ?? 0) - new Date(b.modified ?? 0));
+  else if (sortBy === "name") sorted.sort((a, b) => (a.name || a.firstMessage || "").localeCompare(b.name || b.firstMessage || ""));
+  else if (sortBy === "project") sorted.sort((a, b) => baseFolderFor(a.cwd ?? "").localeCompare(baseFolderFor(b.cwd ?? "")) || new Date(b.modified ?? 0) - new Date(a.modified ?? 0));
+  else sorted.sort((a, b) => new Date(b.modified ?? 0) - new Date(a.modified ?? 0));
+  sorted.sort((a, b) => (pinned.has(b.path) ? 1 : 0) - (pinned.has(a.path) ? 1 : 0));
+
   renderSessionEmptyState(query ?? "", sorted.length);
+
+  if (groupByProject && !query) {
+    // group by project folder
+    const groups = {};
+    for (const s of sorted) {
+      const key = baseFolderFor(s.cwd ?? "") || "(unknown)";
+      (groups[key] = groups[key] || []).push(s);
+    }
+    for (const [folder, sessions] of Object.entries(groups).sort((a, b2) => a[0].localeCompare(b2[0]))) {
+      const header = document.createElement("div");
+      header.className = "group-header";
+      header.textContent = "📁 " + folder + " (" + sessions.length + ")";
+      list.appendChild(header);
+      for (const s of sessions) renderSessionItem(s, pinned, list);
+    }
+  } else {
+    for (const s of sorted) renderSessionItem(s, pinned, list);
+  }
+
   markActiveSession();
+}
+
+function baseFolderFor(fp) {
+  if (!fp) return "";
+  const parts = fp.replace(/\\/g, "/").split("/");
+  return parts[parts.length - 1] || "";
+}
+
+function renderSessionItem(s, pinned, list) {
+  const b = document.createElement("button");
+  b.className = "session-item";
+  b.dataset.path = s.path;
+  const title = s.name || s.firstMessage || s.id?.slice(0, 8) || "(untitled)";
+  const when = s.modified ? relTime(s.modified) : "";
+  const projFolder = s.cwd ? s.cwd.replace(/\/+$/g, "/").split("/").pop() : "";
+  const metaLine = [when, projFolder].filter(Boolean).join(" · ");
+  const isPinned = pinned.has(s.path);
+  if (isPinned) b.classList.add("pinned");
+  const here = s.cwd && s.cwd === state.cwd ? '<span class="cwd-badge" title="Session in the current working directory">●</span>' : "";
+  b.innerHTML = `<span class="s-title">${isPinned ? "\u{1F4CC} " : ""}${esc(title)}</span><span class="s-meta">${esc(metaLine)} ${here}</span>` +
+    `<span class="pin-btn" title="${isPinned ? "Unpin" : "Pin to top"}">${isPinned ? "\u{1F4CD}" : "\u{1F4CC}"}</span>`;
+  b.querySelector(".pin-btn").addEventListener("click", (e) => {
+    e.stopPropagation();
+    togglePin(s.path);
+  });
+  b.addEventListener("click", () => openSession(s.path));
+  b.addEventListener("dblclick", (e) => {
+    e.stopPropagation();
+    const titleEl = b.querySelector(".s-title");
+    if (!titleEl || titleEl.querySelector("input")) return;
+    const oldName = s.name || "";
+    const inp = document.createElement("input");
+    inp.className = "session-rename-input";
+    inp.value = oldName;
+    inp.placeholder = "Session name…";
+    titleEl.textContent = "";
+    titleEl.appendChild(inp);
+    inp.focus();
+    inp.select();
+    const commit = async () => {
+      const newName = inp.value.trim();
+      titleEl.textContent = newName || oldName || s.id?.slice(0, 8) || "(untitled)";
+      if (newName && newName !== oldName) {
+        await api.invoke("session:rename", s.path, newName);
+        refreshSessions();
+      }
+    };
+    inp.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter") { ev.preventDefault(); inp.blur(); }
+      if (ev.key === "Escape") { inp.blur(); }
+    });
+    inp.addEventListener("blur", commit);
+  });
+  list.appendChild(b);
 }
 
 let sessionFilterTimer = null;

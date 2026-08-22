@@ -498,7 +498,7 @@ export async function runDebugHooks(win) {
         `);
         console.log("[prime-desktop] pb dump:", JSON.stringify(pbDump));
 
-        // Verify concurrent-round guard.
+                // Verify concurrent-round guard.
         const hlDump = await safeEval(`
           (() => {
             try {
@@ -533,6 +533,22 @@ export async function runDebugHooks(win) {
         `);
         console.log("[prime-desktop] fd2 dump:", JSON.stringify(fd2Dump));
 
+        // Verify session sorting + grouping.
+        const sgDump = await win.webContents.executeJavaScript(`
+          (async () => {
+            const sortSel = document.getElementById("session-sort");
+            const groupCb = document.getElementById("session-group-by-project");
+            if (!sortSel) return { err: "no sort select" };
+            sortSel.value = "project";
+            groupCb.checked = true;
+            groupCb.dispatchEvent(new Event("change"));
+            await refreshSessions();
+            await new Promise((r) => setTimeout(r, 300));
+            const headers = [...document.querySelectorAll("#session-list .group-header")].map((x) => x.textContent);
+            return { headers: headers.slice(0, 5) };
+          })()
+        `);
+        console.log("[prime-desktop] sg dump:", JSON.stringify(sgDump));
         // Verify concurrent-round guard.
         const cgDump = await safeEval(`
           (async () => {
