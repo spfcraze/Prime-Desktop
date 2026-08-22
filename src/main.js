@@ -115,6 +115,19 @@ app.whenReady().then(async () => {
   handle("models:list", () => host.listModels());
   handle("messages:get", () => host.getMessages());
   handle("session:new", () => host.newSession());
+    handle("session:rename", async (p, name) => {
+      const abs = path.resolve(p);
+      const content = await fsp.readFile(abs, "utf8");
+      const lines = content.split("\n");
+      if (lines[0]) {
+        try {
+          const hdr = JSON.parse(lines[0]);
+          if (hdr.type === "session") { hdr.name = name; lines[0] = JSON.stringify(hdr); }
+        } catch { /* not a valid header line */ }
+      }
+      await fsp.writeFile(abs, lines.join("\n"), "utf8");
+      return { renamed: true };
+    });
   handle("session:open", (p) => host.openSession(p));
   handle("session:continue", (cwd) => host.continueRecent(cwd));
   handle("prompt", (text, images) => host.prompt(text, images));

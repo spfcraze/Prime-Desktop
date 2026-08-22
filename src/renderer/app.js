@@ -667,6 +667,34 @@ async function refreshSessions() {
       togglePin(s.path);
     });
     b.addEventListener("click", () => openSession(s.path));
+    // double-click to rename
+    b.addEventListener("dblclick", (e) => {
+      e.stopPropagation();
+      const titleEl = b.querySelector(".s-title");
+      if (!titleEl || titleEl.querySelector("input")) return;
+      const oldName = s.name || "";
+      const inp = document.createElement("input");
+      inp.className = "session-rename-input";
+      inp.value = oldName;
+      inp.placeholder = "Session name…";
+      titleEl.textContent = "";
+      titleEl.appendChild(inp);
+      inp.focus();
+      inp.select();
+      const commit = async () => {
+        const newName = inp.value.trim();
+        titleEl.textContent = newName || oldName || s.id?.slice(0, 8) || "(untitled)";
+        if (newName && newName !== oldName) {
+          await api.invoke("session:rename", s.path, newName);
+          refreshSessions();
+        }
+      };
+      inp.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") { ev.preventDefault(); inp.blur(); }
+        if (ev.key === "Escape") { inp.blur(); }
+      });
+      inp.addEventListener("blur", commit);
+    });
     list.appendChild(b);
   }
   renderSessionEmptyState(query ?? "", sorted.length);
@@ -873,3 +901,86 @@ window.addEventListener("DOMContentLoaded", () => {
   // keep the sidebar fresh: sessions created via the CLI appear automatically
   setInterval(() => { if (!document.hidden) refreshSessions().catch(() => {}); }, 30000);
 });
+
+
+/* ================= settings ================= */
+function applySettings(s) {
+  if (s.fontSize) {
+    document.documentElement.style.setProperty("--user-font-size", s.fontSize + "px");
+    document.body.dataset.fontSize = s.fontSize;
+    const val = $("font-size-val");
+    if (val) val.textContent = s.fontSize + "px";
+  }
+  document.body.classList.toggle("compact", s.density === "compact");
+}
+
+function loadSettings() {
+  try { return JSON.parse(localStorage.getItem("pd_settings") ?? "{}"); } catch { return {}; }
+}
+
+function saveSettings(patch) {
+  try {
+    const cur = loadSettings();
+    localStorage.setItem("pd_settings", JSON.stringify({ ...cur, ...patch }));
+  } catch {}
+}
+
+$("settings-btn")?.addEventListener("click", () => {
+  $("settings-backdrop").classList.remove("hidden");
+});
+$("settings-close")?.addEventListener("click", () => {
+  $("settings-backdrop").classList.add("hidden");
+});
+$("settings-backdrop")?.addEventListener("mousedown", (e) => {
+  if (e.target === e.currentTarget) $("settings-backdrop").classList.add("hidden");
+});
+
+$("set-font-size")?.addEventListener("input", (e) => {
+  const v = parseInt(e.target.value);
+  applySettings({ fontSize: v });
+  saveSettings({ fontSize: v });
+});
+$("set-density")?.addEventListener("change", (e) => {
+  document.body.classList.toggle("compact", e.target.value === "compact");
+  saveSettings({ density: e.target.value });
+});
+$("set-autoscroll")?.addEventListener("change", (e) => {
+  state.autoScroll = e.target.checked;
+  saveSettings({ autoScroll: e.target.checked });
+});
+
+// apply saved settings
+const __saved = loadSettings();
+if (__saved.fontSize) {
+  document.documentElement.style.setProperty("--user-font-size", __saved.fontSize + "px");
+  document.body.dataset.fontSize = __saved.fontSize;
+}
+if (__saved.density === "compact") document.body.classList.add("compact");
+
+/* ================= session rename ================= */
+// handled in refreshSessions via dblclick
+
+/* ================= shortcut cheat-sheet ================= */
+function toggleCheatSheet(show) {
+  let el = $("cheatsheet");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "cheatsheet";
+    el.className = "modal-backdrop";
+    el.innerHTML = `<div class="modal"><div class="modal-title">Keyboard shortcuts</div>
+      <table class="keys">
+        <tr><td>Ctrl+K</td><td>Command palette</td></tr>
+        <tr><td>Ctrl+F</td><td>Search conversation</td></tr>
+        <tr><td>Ctrl+N</td><td>New chat</td></tr>
+        <tr><td>Ctrl+G</td><td>Group chat view</td></tr>
+        <tr><td>Ctrl+B</td><td>Workspace panel</td></tr>
+        <tr><td>Ctrl+S</td><td>Export chat as markdown</td></tr>
+        <tr><td>Ctrl+Shift+R</td><td>Reload interface</td></tr>
+        <tr><td>Esc</td><td>Close overlays / stop agent</td></tr>
+      </table>
+      <div class="modal-actions"><button class="btn ghost" id="cs-close">Close</button></div></div>`;
+    document.body.appendChild(el);
+    el.addEventListener("mousedown", (e) => { if (e.target === el) el.remove(); });
+    el.querySelector("#cs-close").addEventListener("click", () => el.remove());
+  } else if (!show) el.remove();
+}

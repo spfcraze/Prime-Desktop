@@ -40,6 +40,7 @@
           <span id="cwd-label" class="cwd-label">…</span>
         </div>
         <div class="top-right">
+          <button id="settings-btn" class="toggle-btn" title="Settings" aria-label="Settings">⚙️</button>
           <button id="group-toggle" class="toggle-btn" title="Toggle group chat view (bots see the whole conversation)">💬 Group chat</button>
           <button id="fanout-toggle" class="toggle-btn hidden" title="Parallel: all mentioned bots work at the same time. Round: they take turns.">⇉ Parallel</button>
           <button id="synth-toggle" class="toggle-btn hidden" title="After a parallel fan-out, a non-participating bot compares and merges the results">✦ Synthesis</button>
@@ -212,6 +213,39 @@
   <script src="../../node_modules/@highlightjs/cdn-assets/highlight.min.js"></script>
   <script src="../../node_modules/@xterm/xterm/lib/xterm.js"></script>
   <script src="../../node_modules/@xterm/addon-fit/lib/addon-fit.js"></script>
+  <div id="settings-backdrop" class="modal-backdrop hidden">
+    <div id="settings-modal" class="modal">
+      <div class="modal-title">⚙️ Settings</div>
+      <div class="setting-row">
+        <label>Font size</label>
+        <input id="set-font-size" type="range" min="12" max="20" value="14" />
+        <span id="font-size-val">14px</span>
+      </div>
+      <div class="setting-row">
+        <label>Density</label>
+        <select id="set-density">
+          <option value="normal">Normal</option>
+          <option value="compact">Compact</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <label>Auto-scroll on new messages</label>
+        <input id="set-autoscroll" type="checkbox" checked />
+      </div>
+      <div class="setting-row">
+        <label>Sound on task completion</label>
+        <input id="set-sound" type="checkbox" />
+      </div>
+      <div class="setting-row">
+        <label>Show timestamps</label>
+        <input id="set-timestamps" type="checkbox" />
+      </div>
+      <div class="modal-actions">
+        <button class="btn primary" id="settings-close">Done</button>
+      </div>
+    </div>
+  </div>
+
   <script src="../../node_modules/marked/marked.min.js"></script>
   <script src="../../node_modules/dompurify/dist/purify.min.js"></script>
   <script src="helpers.js"></script>

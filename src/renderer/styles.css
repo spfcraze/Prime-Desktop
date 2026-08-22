@@ -600,3 +600,42 @@ body.light #transcript .tool-card { background: #fafafc; }
   position: absolute; top: 6px; right: 8px;
 .phase-tag { font-size: 10px; color: var(--warn); margin-right: 6px; font-weight: 600; }
 .phase-tag.phase-result { color: var(--ok); }
+
+/* ---------- settings ---------- */
+.setting-row { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+.setting-row label { flex: 1; font-size: 13px; color: var(--text-dim); }
+.setting-row input[type="range"] { width: 120px; }
+.setting-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); }
+.setting-row select { min-width: 120px; }
+#font-size-val { font-size: 12px; color: var(--text-faint); min-width: 36px; }
+
+/* ---------- density ---------- */
+body.compact { font-size: 13px; line-height: 1.4; }
+body.compact .bubble { padding: 8px 12px; }
+body.compact .msg { margin-bottom: 8px; }
+body.compact #composer { padding: 8px; }
+body.compact .session-item { padding: 5px 8px; }
+
+/* ---------- font size scaling ---------- */
+body[data-font-size] { font-size: var(--user-font-size, 14px); }
+body[data-font-size] .bubble { font-size: inherit; }
+body[data-font-size] #input { font-size: inherit; }
+body[data-font-size] .session-item { font-size: inherit; }
+
+/* ---------- sidebar collapsed ---------- */
+body.sidebar-collapsed #sidebar { display: none; }
+body.sidebar-collapsed #sidebar-toggle-btn svg { transform: rotate(180deg); }
+
+/* ---------- sidebar toggle button ---------- */
+#sidebar-toggle-btn {
+  background: none; border: none; color: var(--text-faint); cursor: pointer;
+  padding: 4px 6px; font-size: 14px; line-height: 1;
+}
+#sidebar-toggle-btn:hover { color: var(--text); }
+
+/* ---------- session rename ---------- */
+.session-rename-input {
+  background: var(--bg-hover); color: var(--text);
+  border: 1px solid var(--accent); border-radius: 6px;
+  padding: 2px 6px; font-size: inherit; width: 100%; outline: none;
+}
