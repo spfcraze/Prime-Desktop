@@ -228,6 +228,11 @@ export class ProfileManager {
     try { entry.session.dispose?.(); } catch {}
   }
 
+  async compact(id) {
+    const session = await this.ensureSession(id);
+    return safe(await session.compact());
+  }
+
   async prompt(id, text, images) {
     const session = await this.ensureSession(id);
     const options = {};

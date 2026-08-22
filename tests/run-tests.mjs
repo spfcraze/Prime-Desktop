@@ -346,5 +346,11 @@ test("bot templates: all presets well-formed", async () => {
   assert.ok(Object.keys(templates).length >= 7, "at least 7 templates");
 });
 
+// 10. ProfileManager.compact — requires a live SDK session; smoke: method exists and handles missing bot
+test("profiles: compact surfaces SDK errors for unknown bot", async () => {
+  const pmC = new ProfileManager({ sdk: {}, host: stubHost, send: () => {}, storePath: path.join(os.tmpdir(), `pd-c-${Date.now()}.json`) });
+  await assert.rejects(() => pmC.compact("no-such-bot"), /Unknown profile/);
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

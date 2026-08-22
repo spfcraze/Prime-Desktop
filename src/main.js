@@ -9,6 +9,7 @@ const nodeRequire = createRequire(import.meta.url);
 import { AgentHost } from "./agent-host.js";
 import { ProfileManager } from "./profile-manager.js";
 import { confine } from "./path-util.js";
+import { safe } from "./safe.js";
 import { runDebugHooks } from "./debug-hooks.js";
 import { startRemoteInput } from "./remote-input.js";
 
@@ -184,6 +185,7 @@ app.whenReady().then(async () => {
     handle("profile:prompt", (id, text, images) => profileManager.prompt(id, text, images));
     handle("profile:abort", (id) => profileManager.abort(id));
     handle("profile:reset", (id) => { profileManager.disposeSession(id); return { reset: true }; });
+    handle("profile:compact", async (id) => safe(await profileManager.compact(id)));
     handle("profile:worktree:status", (id) => profileManager.worktreeStatus(id));
     handle("profile:worktree:merge", (id) => profileManager.mergeWorktree(id));
     handle("profile:worktree:diff", (id) => profileManager.worktreeDiff(id));

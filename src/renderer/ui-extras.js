@@ -86,7 +86,19 @@ const PALETTE_ACTIONS = [
   { title: "Toggle workspace files panel", kw: "files dock preview", key: "Ctrl+B", run: () => toggleDock() },
   { title: "Search conversation", kw: "find", key: "Ctrl+F", run: () => toggleSearch(true) },
   { title: "Stop the agent", kw: "abort stop", run: () => $("stop-btn").click() },
-  { title: "Compact context", kw: "compact summarize", run: () => $("compact-btn").click() },
+  { title: "Compact context (main session)", kw: "compact summarize", run: () => {
+      if (state.view !== "main") setView("main");
+      $("compact-btn").click();
+  } },
+  ...((state.view === "bot" && state.activeBotId) ? [{
+    title: "Compact this bot's context",
+    kw: "compact bot dm",
+    run: async () => {
+      const res = await api.invoke("profile:compact", state.activeBotId);
+      if (!res.ok) showNotice(res.error, true);
+      else { addSystemNote("Bot context compacted"); setTimeout(hideNotice, 4000); }
+    },
+  }] : []),
   { title: "Change working directory", kw: "cwd folder project", run: () => $("cwd-chip").click() },
   { title: "New bot profile", kw: "bot profile create", run: () => openProfileModal() },
   { title: "Toggle voice readout (TTS)", kw: "tts voice speak sound", run: () => $("tts-btn").click() },
