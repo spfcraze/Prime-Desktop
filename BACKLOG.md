@@ -35,6 +35,7 @@
 - [x] 2026-08-21 README feature list completed (welcome, handoff, synthesis, mute, zoom, export shortcut); stale 0.1.0 artifacts removed
 
 ## Bug fixes (watcher turn)
+- [x] 2026-08-21 Synthesizer's own reply was labeled "DM reply" instead of "✦ synthesis result" — dedicated synthesisResultPid tracking with three-tier activity labels
 - [x] 2026-08-21 Synthesis ✦ marker leaked into all bot activity entries after enabling the toggle (global state used instead of per-round tracking) — fixed with synthesisParticipants set
 - [x] 2026-08-21 Fixed 'hl is not defined' crash in find: results — the highlight helper was never added when the feature shipped; now declared in scope, verified 6 marks rendering across 5 results with zero errors
 - [x] 2026-08-21 Scheduled check-ins no longer skip ticks when the tab is hidden (that defeated autonomous monitoring); schedule info added to badge tooltips

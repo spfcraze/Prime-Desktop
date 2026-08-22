@@ -258,6 +258,8 @@ function chooseHandoffTarget(source, live) {
   setTimeout(() => document.addEventListener("mousedown", dismiss), 0);
 }
 
+let synthesisResultPid = null; // bot producing the ✦ synthesis result
+
 async function runSynthesis() {
   const replies = groupLog.slice(state.fanoutStartIdx ?? 0).filter((m) => m.role === "profile");
   const participantIds = replies.map((r) => r.profileId);
@@ -265,6 +267,7 @@ async function runSynthesis() {
     ?? state.profiles.find((p) => !p.muted);
   if (!synth || !replies.length) { state.roundActive = false; setStreaming(false); return; }
   addSystemNote(`✦ @${synth.name} is synthesizing the fan-out results…`);
+  synthesisResultPid = synth.id;
   state.activeProfileId = synth.id;
   state.roundActive = true;
   setStreaming(true);
@@ -904,8 +907,11 @@ function finalizeProfileMessage(pid, message) {
     renderProfileList();
   }
   if (p && text && typeof recordActivity === "function") {
-    const isSynth = state.synthesisParticipants?.has(pid);
-    const prefix = isSynth ? "✦ synthesis: " : (dmActivePid === pid ? "DM reply: " : "group reply: ");
+    const isSynthRound = state.synthesisParticipants?.has(pid);
+    const isSynthResult = synthesisResultPid === pid;
+    const prefix = isSynthResult ? "✦ synthesis result: "
+      : isSynthRound ? "✦ synthesis round: "
+      : (dmActivePid === pid ? "DM reply: " : "group reply: ");
     recordActivity({ pid, text: prefix + text.replace(/\s+/g, " ").slice(0, 90) });
   }
   if (!live) return;
@@ -972,12 +978,14 @@ function handleProfileEvent(pid, event) {
           setStreaming(false);
           renderProfileList();
         }
-      } else if (state.activeProfileId === pid || dmActivePid === pid) {
+      } else if (state.activeProfileId === pid || dmActivePid === pid || synthesisResultPid === pid) {
         if (!document.hasFocus() && p2) notifyDone(`@${p2.name} finished`, `${p2.name} completed its reply.`);
+        const wasSynth = synthesisResultPid === pid;
         const wasDm = dmActivePid === pid;
         state.roundActive = false;
         state.activeProfileId = null;
         dmActivePid = wasDm ? null : dmActivePid;
+        if (wasSynth) synthesisResultPid = null;
         setStreaming(false);
         renderProfileList();
         if (!wasDm) runRound(); // next mentioned bot, or finishes the round
