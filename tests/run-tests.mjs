@@ -367,5 +367,17 @@ test("profiles: lifetime usage accumulates + persists", () => {
   assert.equal(pmR.list().find((x) => x.id === "lu").lifetimeUsage.input, 300);
 });
 
+test("profiles: resetLifetimeUsage clears counters", () => {
+  const store = path.join(os.tmpdir(), `pd-rst-${Date.now()}.json`);
+  const pmR2 = new ProfileManager({ sdk: {}, host: stubHost, send: () => {}, storePath: store });
+  pmR2.save({ id: "rs", name: "Resettable" });
+  pmR2.recordUsage("rs", { input: 10, output: 5, cost: { total: 0.001 } });
+  assert.ok(pmR2.list().find((x) => x.id === "rs").lifetimeUsage.requests === 1);
+  pmR2.resetLifetimeUsage("rs");
+  const cfg = pmR2.list().find((x) => x.id === "rs");
+  assert.equal(cfg.lifetimeUsage.requests, 0);
+  assert.equal(cfg.lifetimeUsage.input, 0);
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

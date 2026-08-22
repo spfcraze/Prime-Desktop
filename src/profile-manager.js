@@ -247,6 +247,13 @@ export class ProfileManager {
     try { entry.session.dispose?.(); } catch {}
   }
 
+  resetLifetimeUsage(id) {
+    const cfg = this.profiles.get(id);
+    if (!cfg) throw new Error(`Unknown profile: ${id}`);
+    cfg.lifetimeUsage = normalizeUsage(null);
+    try { this.persist(); } catch {}
+  }
+
   recordUsage(id, usage) {
     const cfg = this.profiles.get(id);
     if (!cfg || !usage) return;

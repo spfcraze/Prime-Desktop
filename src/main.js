@@ -186,7 +186,11 @@ app.whenReady().then(async () => {
     handle("profile:abort", (id) => profileManager.abort(id));
     handle("profile:reset", (id) => { profileManager.disposeSession(id); return { reset: true }; });
     handle("profile:compact", async (id) => safe(await profileManager.compact(id)));
-    handle("profile:record-usage", (id, usage) => { profileManager.recordUsage(id, usage); return { recorded: true }; });
+    handle("profile:record-usage", (id, usage) => {
+      if (usage && usage.__reset) { profileManager.resetLifetimeUsage(id); return { reset: true }; }
+      profileManager.recordUsage(id, usage);
+      return { recorded: true };
+    });
     handle("profile:worktree:status", (id) => profileManager.worktreeStatus(id));
     handle("profile:worktree:merge", (id) => profileManager.mergeWorktree(id));
     handle("profile:worktree:diff", (id) => profileManager.worktreeDiff(id));
