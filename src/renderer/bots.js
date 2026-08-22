@@ -622,6 +622,17 @@ async function openBotDm(p) {
   $("fanout-toggle").classList.add("hidden");
   $("synth-toggle").classList.add("hidden");
   $("new-chat").textContent = `Clear DM with ${p.name}`;
+  let exportBtn = $("dm-export-btn");
+  if (!exportBtn) {
+    exportBtn = document.createElement("button");
+    exportBtn.id = "dm-export-btn";
+    exportBtn.className = "btn ghost";
+    exportBtn.title = "Export this DM as markdown (Ctrl+S)";
+    exportBtn.textContent = "⬇ Export DM";
+    exportBtn.addEventListener("click", () => exportChat());
+    $("new-chat").parentNode.insertBefore(exportBtn, $("new-chat").nextSibling);
+  }
+  exportBtn.style.display = "";
   tInner.innerHTML = "";
   state.liveAssistant = null;
   state.liveTools.clear();

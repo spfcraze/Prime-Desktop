@@ -708,6 +708,8 @@ function setView(view) {
   state.view = view;
   $("group-toggle").classList.toggle("active", view === "group");
   $("fanout-toggle").classList.toggle("hidden", view !== "group");
+  const dmExport = document.getElementById("dm-export-btn");
+  if (dmExport) dmExport.style.display = view === "bot" ? "" : "none";
   $("new-chat").textContent = view === "group" ? "Clear group chat" : "+ New chat";
   $("synth-toggle").classList.toggle("hidden", view !== "group" || state.fanout !== "parallel");
   if (view === "group") {
