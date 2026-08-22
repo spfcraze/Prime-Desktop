@@ -1018,7 +1018,11 @@ function normalizeLifetime(u) {
 function refreshBadgeTitles() {
   document.querySelectorAll(".msg-profile .pf-badge[data-pid]").forEach((badge) => {
     const p = profileById(badge.dataset.pid);
-    if (p) badge.title = badgeTitleFor(p);
+    if (!p) return;
+    const usage = state.usageBySpeaker.get(p.id);
+    let title = badgeTitleFor(p);
+    if (usage) title += ` · session: ${usage.requests} replies`;
+    badge.title = title;
   });
 }
 
