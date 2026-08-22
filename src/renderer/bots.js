@@ -663,6 +663,7 @@ async function openBotDm(p) {
   const dmMeta = [
     p.modelLabel ? `model: ${p.modelLabel}` : null,
     `thinking: ${p.thinking ?? "medium"}`,
+    p.scheduleMinutes ? `⏰ every ${p.scheduleMinutes} min` : null,
     (p.persona ?? "").replace(/\s+/g, " ").slice(0, 80) || null,
   ].filter(Boolean).join(" · ");
   addSystemNote(`💬 Private chat with @${p.name}${dmMeta ? " — " + dmMeta : ""}`);
