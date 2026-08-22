@@ -40,8 +40,8 @@
           <button id="group-toggle" class="toggle-btn" title="Toggle group chat view (bots see the whole conversation)">💬 Group chat</button>
           <button id="fanout-toggle" class="toggle-btn hidden" title="Parallel: all mentioned bots work at the same time. Round: they take turns.">⇉ Parallel</button>
           <button id="synth-toggle" class="toggle-btn hidden" title="After a parallel fan-out, a non-participating bot compares and merges the results">✦ Synthesis</button>
-          <button id="dock-toggle" class="toggle-btn" title="Workspace panel (files & preview) — Ctrl+B">🗂 Files</button>
-          <button id="theme-toggle" class="toggle-btn" title="Toggle light/dark theme">☀️</button>
+          <button id="dock-toggle" class="toggle-btn" title="Workspace panel (files & preview) — Ctrl+B" aria-label="Toggle workspace panel">🗂 Files</button>
+          <button id="theme-toggle" class="toggle-btn" title="Toggle light/dark theme" aria-label="Toggle theme">☀️</button>
           <select id="model-select" title="Model"></select>
           <select id="thinking-select" title="Thinking level">
             <option value="off">thinking: off</option>
@@ -74,11 +74,11 @@
           <footer id="composer-wrap">
         <div id="attachment-row" class="hidden"></div>
         <div id="composer">
-          <button id="attach-btn" class="attach-btn" title="Attach images">📎</button>
+          <button id="attach-btn" class="attach-btn" title="Attach images" aria-label="Attach images">📎</button>
           <textarea id="input" rows="1"
             placeholder="Message prime-agent…  (Enter to send, Shift+Enter for newline)"></textarea>
           <div class="composer-actions">
-            <button id="stop-btn" class="btn danger hidden">■ Stop</button>
+            <button id="stop-btn" class="btn danger hidden" aria-label="Stop the agent">■ Stop</button>
             <button id="send-btn" class="btn primary">Send</button>
           </div>
         </div>
