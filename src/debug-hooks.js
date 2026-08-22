@@ -6,6 +6,14 @@ import { app } from "electron";
 export async function runDebugHooks(win) {
   const shotPath = process.env.PRIME_DESKTOP_SHOT;
   if (!shotPath) return;
+
+  const safeEval = async (js) => {
+    try {
+      return await win.webContents.executeJavaScript(js);
+    } catch (err) {
+      return { __evalError: String(err && err.message || err) };
+    }
+  };
   if (process.env.PRIME_DESKTOP_SHOT) {
     const shotPath = process.env.PRIME_DESKTOP_SHOT;
     setTimeout(async () => {
@@ -14,7 +22,7 @@ export async function runDebugHooks(win) {
         const { writeFile } = await import("node:fs/promises");
         await writeFile(shotPath, image.toPNG());
         console.log("[prime-desktop] screenshot saved:", shotPath);
-        const dump = await win.webContents.executeJavaScript(`({
+        const dump = await safeEval(`({
           cwd: document.getElementById("cwd-label").textContent,
           models: document.getElementById("model-select").options.length,
           sessions: document.getElementById("session-list").children.length,
@@ -23,18 +31,18 @@ export async function runDebugHooks(win) {
           transcript: document.getElementById("transcript").innerText.slice(0, 600),
           groupLogLen: (localStorage.getItem("pd_group_log_v1") ?? "").length,
         })`);
-        await win.webContents.executeJavaScript(`
+        await safeEval(`
           document.getElementById("group-toggle").click();
           "group-shown"
         `);
         await new Promise((r) => setTimeout(r, 500));
         await writeFile(shotPath.replace(/\.png$/, ".group.png"), (await win.webContents.capturePage()).toPNG());
         console.log("[prime-desktop] group screenshot saved");
-        await win.webContents.executeJavaScript(`
+        await safeEval(`
           document.getElementById("group-toggle").click();
           "back-to-main"
         `);
-        const groupDump = await win.webContents.executeJavaScript(`
+        const groupDump = await safeEval(`
           document.getElementById("group-toggle").click();
           new Promise((r) => setTimeout(() => r({
             viewActive: document.getElementById("group-toggle").className,
@@ -44,11 +52,11 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] group view dump:", JSON.stringify(groupDump, null, 1));
         console.log("[prime-desktop] dom dump:", JSON.stringify(dump, null, 1));
         // surface any renderer-side uncaught errors captured so far
-        const errDump = await win.webContents.executeJavaScript(
+        const errDump = await safeEval(
           `window.__pdErrors ? JSON.stringify(window.__pdErrors) : "[]"`);
         console.log("[prime-desktop] renderer errors:", errDump);
         // exercise the bot editor modal and the mention menu for visual verification
-        await win.webContents.executeJavaScript(`
+        await safeEval(`
           document.getElementById("add-profile").click();
           document.getElementById("pf-name").value = "Architect";
           document.getElementById("pf-persona").value = "You plan systems.";
@@ -58,20 +66,20 @@ export async function runDebugHooks(win) {
         const shot2 = shotPath.replace(/\.png$/, ".modal.png");
         await writeFile(shot2, (await win.webContents.capturePage()).toPNG());
         console.log("[prime-desktop] modal screenshot saved:", shot2);
-        await win.webContents.executeJavaScript(`
+        await safeEval(`
           document.getElementById("pf-cancel").click();
           "done"
         `);
 
         if (process.env.PRIME_DESKTOP_SET_LOG !== undefined) {
-          await win.webContents.executeJavaScript(
+          await safeEval(
             `localStorage.setItem("pd_group_log_v1", ${JSON.stringify(process.env.PRIME_DESKTOP_SET_LOG)}); "log-set"`
           );
           console.log("[prime-desktop] group log overwritten");
         }
 
         // Verify diff rendering in a tool card.
-        const diffDump = await win.webContents.executeJavaScript(`
+        const diffDump = await safeEval(`
           (async () => {
             try {
             const card = { bodyEl: document.createElement("div"), toolName: "edit" };
@@ -87,7 +95,7 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] diff dump:", JSON.stringify(diffDump));
 
         // Verify welcome overlay, pinning, export shortcut.
-        const v6Dump = await win.webContents.executeJavaScript(`
+        const v6Dump = await safeEval(`
           (async () => {
             localStorage.removeItem("pd_welcomed");
             state.sessions = state.sessions.slice(0, 1); // simulate fresh install
@@ -108,7 +116,7 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] v6 dump:", JSON.stringify(v6Dump));
 
         // Verify filter Enter opens first result.
-        const feDump = await win.webContents.executeJavaScript(`
+        const feDump = await safeEval(`
           (async () => {
             if (state.view !== "main") setView("main");
             const before = state.sessionFile;
@@ -130,7 +138,7 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] fe dump:", JSON.stringify(feDump));
 
         // Verify usage-by-id keying feeds the badge tooltip.
-        const usDump = await win.webContents.executeJavaScript(`
+        const usDump = await safeEval(`
           (async () => {
             setView("group");
             trackUsage({ input: 1234, output: 56, cost: { total: 0.0123 } }, "demo-architect", "Architect");
@@ -143,7 +151,7 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] us dump:", JSON.stringify(usDump));
 
         // Verify new-chat label + badge tooltip.
-        const lblDump = await win.webContents.executeJavaScript(`
+        const lblDump = await safeEval(`
           (async () => {
             setView("group");
             const groupLabel = document.getElementById("new-chat").textContent;
@@ -156,7 +164,7 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] lbl dump:", JSON.stringify(lblDump));
 
         // Verify worktree action menu.
-        const wtDump = await win.webContents.executeJavaScript(`
+        const wtDump = await safeEval(`
           (async () => {
             const p = state.profiles.find((x) => x.worktree) ?? state.profiles[0];
             showWorktreeMenu(p, null);
@@ -168,7 +176,7 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] wt dump:", JSON.stringify(wtDump));
 
         // Verify bot template gallery.
-        const tplDump = await win.webContents.executeJavaScript(`
+        const tplDump = await safeEval(`
           (async () => {
             openProfileModal();
             const sel = document.getElementById("pf-template");
@@ -184,7 +192,7 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] tpl dump:", JSON.stringify(tplDump));
 
         // Verify session list empty state.
-        const esDump = await win.webContents.executeJavaScript(`
+        const esDump = await safeEval(`
           (async () => {
             const input2 = document.getElementById("session-filter");
             input2.value = "zzz-no-such-session-zzz";
@@ -199,7 +207,7 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] es dump:", JSON.stringify(esDump));
 
         // Verify session filter + cwd badge.
-        const sfDump = await win.webContents.executeJavaScript(`
+        const sfDump = await safeEval(`
           (async () => {
             document.getElementById("session-filter").value = "prime";
             refreshSessions();
@@ -216,7 +224,7 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] sf dump:", JSON.stringify(sfDump));
 
         // Verify find-result click scrolls to the matched message.
-        const scDump = await win.webContents.executeJavaScript(`
+        const scDump = await safeEval(`
           (async () => {
             setView("group");
             openPalette();
@@ -235,7 +243,7 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] sc dump:", JSON.stringify(scDump));
 
         // Verify DM histories in find: results + reset button.
-        const dmFindDump = await win.webContents.executeJavaScript(`
+        const dmFindDump = await safeEval(`
           (async () => {
             setView("group");
             openPalette();
@@ -250,8 +258,28 @@ export async function runDebugHooks(win) {
         `);
         console.log("[prime-desktop] dmf dump:", JSON.stringify(dmFindDump));
 
+        // Verify bot-name matches in find results.
+        const bnDump = await safeEval(`
+          (async () => {
+            let items = [];
+            for (let attempt = 0; attempt < 4; attempt++) {
+              openPalette();
+              const inp = document.getElementById("palette-input");
+              inp.value = "find: architect";
+              inp.dispatchEvent(new Event("input"));
+              await new Promise((r) => setTimeout(r, 3000));
+              items = [...document.querySelectorAll("#palette-list .palette-item")].map((x) => x.textContent.slice(0, 40));
+              if (items.length > 0) break;
+              closePalette();
+            }
+            closePalette();
+            return { hasMention: items.some((t) => t.includes("Mention @Architect")), total: items.length };
+          })()
+        `);
+        console.log("[prime-desktop] bn dump:", JSON.stringify(bnDump));
+
         // Verify group chat appears in find: results.
-        const gfDump = await win.webContents.executeJavaScript(`
+        const gfDump = await safeEval(`
           (async () => {
             openPalette();
             document.getElementById("palette-input").value = "find: plan.md";
@@ -265,7 +293,7 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] gf dump:", JSON.stringify(gfDump));
 
         // Verify transcript search scans across all cwds.
-        const findDump2 = await win.webContents.executeJavaScript(`
+        const findDump2 = await safeEval(`
           (async () => {
             openPalette();
             document.getElementById("palette-input").value = "find: the";
@@ -279,7 +307,7 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] find2 dump:", JSON.stringify(findDump2));
 
         // Verify palette transcript search (find: prefix).
-        const findDump = await win.webContents.executeJavaScript(`
+        const findDump = await safeEval(`
           (async () => {
             openPalette();
             document.getElementById("palette-input").value = "find: worktrees";
@@ -293,14 +321,14 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] find dump:", JSON.stringify(findDump));
 
         // Verify bot-context invalidation helper.
-        const amnDump = await win.webContents.executeJavaScript(
+        const amnDump = await safeEval(
           `({ hasFn: typeof invalidateBotContext === "function",
               idx: (lastContextIdx["demo-architect"] ?? "unset") })`
         );
         console.log("[prime-desktop] amnesia dump:", JSON.stringify(amnDump));
 
         // Verify clone + continue button.
-        const ccDump = await win.webContents.executeJavaScript(`
+        const ccDump = await safeEval(`
           (async () => {
             setView("group");
             const before = state.profiles.length;
@@ -320,7 +348,7 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] cc dump:", JSON.stringify(ccDump));
 
         // Verify bot working indicator.
-        const wkDump = await win.webContents.executeJavaScript(`
+        const wkDump = await safeEval(`
           (async () => {
             setView("group");
             state.roundQueue = [state.profiles[0].id];
@@ -336,7 +364,7 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] wk dump:", JSON.stringify(wkDump));
 
         // Verify DM unread badge.
-        const unDump = await win.webContents.executeJavaScript(`
+        const unDump = await safeEval(`
           (async () => {
             const p = state.profiles[0];
             openBotDm(p);
@@ -358,7 +386,7 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] un dump:", JSON.stringify(unDump));
 
         // Clean leaked DM-test entries from the group log.
-        const clDump = await win.webContents.executeJavaScript(`
+        const clDump = await safeEval(`
           (async () => {
             const before = groupLog.length;
             const kept = groupLog.filter((m) => !(m.text ?? "").includes("DM_OK"));
@@ -369,7 +397,7 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] cleanup dump:", JSON.stringify(clDump));
 
         // Verify activity tab.
-        const actDump = await win.webContents.executeJavaScript(`
+        const actDump = await safeEval(`
           (async () => {
             toggleDock(true);
             document.querySelector('.dock-tab[data-tab="activity"]').click();
@@ -385,14 +413,14 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] act dump:", JSON.stringify(actDump));
 
         // Verify activity feed persistence.
-        const actPDump = await win.webContents.executeJavaScript(`
+        const actPDump = await safeEval(`
           ({ feedLen: activityFeed.length,
              hasOld: activityFeed.some((x) => (x.text ?? "").includes("verification entry")) })
         `);
         console.log("[prime-desktop] actp dump:", JSON.stringify(actPDump));
 
         // Verify worktree browse button in DM hint.
-        const wbDump = await win.webContents.executeJavaScript(`
+        const wbDump = await safeEval(`
           (async () => {
             await api.invoke("profiles:save", { id: "wt-browse-2", name: "WtBrowse2", emoji: "🌿", persona: "test", worktree: true });
             await refreshProfiles();
@@ -414,7 +442,7 @@ export async function runDebugHooks(win) {
 
 
         // Verify pinned bots + usage line.
-        const pbDump = await win.webContents.executeJavaScript(`
+        const pbDump = await safeEval(`
           (async () => {
             togglePinnedBot(state.profiles[0].id);
             await refreshProfiles();
@@ -427,7 +455,7 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] pb dump:", JSON.stringify(pbDump));
 
         // Verify concurrent-round guard.
-        const hlDump = await win.webContents.executeJavaScript(`
+        const hlDump = await safeEval(`
           (() => {
             try {
               const term = "plan.md";
@@ -443,9 +471,26 @@ export async function runDebugHooks(win) {
           })()
         `);
         console.log("[prime-desktop] hl dump:", JSON.stringify(hlDump));
+        // Verify find: flow end-to-end on fresh boot.
+        const fd2Dump = await safeEval(`
+          (async () => {
+            openPalette();
+            const inp = document.getElementById("palette-input");
+            inp.value = "find: architect";
+            inp.dispatchEvent(new Event("input"));
+            await new Promise((r) => setTimeout(r, 5000));
+            const items = document.querySelectorAll("#palette-list .palette-item").length;
+            const marks = document.querySelectorAll("#palette-list .find-snippet mark").length;
+            const mention = [...document.querySelectorAll("#palette-list .palette-item")]
+              .some((x) => x.textContent.includes("Mention @Architect"));
+            closePalette();
+            return { items, marks, mention };
+          })()
+        `);
+        console.log("[prime-desktop] fd2 dump:", JSON.stringify(fd2Dump));
 
         // Verify concurrent-round guard.
-        const cgDump = await win.webContents.executeJavaScript(`
+        const cgDump = await safeEval(`
           (async () => {
             setView("group");
             state.roundActive = true;
@@ -478,7 +523,7 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] cg dump:", JSON.stringify(cgDump));
 
         // Verify empty-group send guard.
-        const egDump = await win.webContents.executeJavaScript(`
+        const egDump = await safeEval(`
           (async () => {
             setView("group");
             const savedProfiles = state.profiles;
@@ -496,13 +541,13 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] eg dump:", JSON.stringify(egDump));
 
         // Verify mention parsing delegation.
-        const menDump = await win.webContents.executeJavaScript(
+        const menDump = await safeEval(
           `({ all: parseMentions("@all hi").length, one: parseMentions("yo @Coder").length })`
         );
         console.log("[prime-desktop] mention dump:", JSON.stringify(menDump));
 
         // Verify file-activity tracking.
-        const faDump = await win.webContents.executeJavaScript(`
+        const faDump = await safeEval(`
           (async () => {
             trackFileActivity("edit", { path: "src/renderer/app.js" });
             trackFileActivity("bash", { command: "cat README.md" });
@@ -517,7 +562,7 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] fa dump:", JSON.stringify(faDump));
 
         // Verify real terminal (xterm + node-pty).
-        const termDump = await win.webContents.executeJavaScript(`
+        const termDump = await safeEval(`
           (async () => {
             toggleDock(true);
             document.querySelector('.dock-tab[data-tab="shell"]').click();
@@ -532,7 +577,7 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] term dump:", JSON.stringify(termDump));
 
         // Verify zoom + title + export table.
-        const v4Dump = await win.webContents.executeJavaScript(`
+        const v4Dump = await safeEval(`
           (async () => {
             const z0 = api.setZoom(0.5);
             const zUp = api.setZoom(0);
@@ -547,13 +592,13 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] v4 dump:", JSON.stringify(v4Dump));
 
         // Dump last group log entries.
-        const logDump = await win.webContents.executeJavaScript(
+        const logDump = await safeEval(
           `JSON.parse(localStorage.getItem("pd_group_log_v1") ?? "[]").slice(-1).map((m) => ({ n: m.name ?? "user", t: (m.text ?? "").slice(0, 300) }))`
         );
         console.log("[prime-desktop] logtail:", JSON.stringify(logDump, null, 1));
 
         // Verify mute toggle.
-        const muteDump = await win.webContents.executeJavaScript(`
+        const muteDump = await safeEval(`
           (async () => {
             const before = activeProfiles().length;
             const coder = state.profiles.find((p) => p.name === "Coder");
@@ -570,7 +615,7 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] mute dump:", JSON.stringify(muteDump));
 
         // Verify @all parsing + recent files palette.
-        const q4Dump = await win.webContents.executeJavaScript(`
+        const q4Dump = await safeEval(`
           (async () => {
             const all = parseMentions("hey @all make a plan");
             const none = parseMentions("just the two of us @Architect");
@@ -588,13 +633,13 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] q4 dump:", JSON.stringify(q4Dump));
 
         // Verify context window info.
-        const ctxDump = await win.webContents.executeJavaScript(
+        const ctxDump = await safeEval(
           `({ ctx: state.modelContext, usageText: document.getElementById("usage-stat").textContent })`
         );
         console.log("[prime-desktop] ctx dump:", JSON.stringify(ctxDump));
 
         // Verify theme, handoff buttons, AAR action.
-        const v3Dump = await win.webContents.executeJavaScript(`
+        const v3Dump = await safeEval(`
           (async () => {
             document.getElementById("theme-toggle").click();
             const lightOn = document.body.classList.contains("light");
@@ -615,7 +660,7 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] v3 dump:", JSON.stringify(v3Dump));
 
         // Verify syntax highlighting.
-        const hljsDump = await win.webContents.executeJavaScript(`
+        const hljsDump = await safeEval(`
           (async () => {
             const F = String.fromCharCode(96).repeat(3);
             const mdSrc = "Test:\\n\\n" + F + "js\\nconst x = 1; // hi\\n" + F;
@@ -632,7 +677,7 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] hljs dump:", JSON.stringify(hljsDump));
 
         // Exercise attachment UI plumbing.
-        const attachDump = await win.webContents.executeJavaScript(`
+        const attachDump = await safeEval(`
           (async () => {
             addAttachment("red.png", "data:image/png;base64,iVBORw0KGgo=");
             addAttachment("blue.png", "data:image/png;base64,iVBORw0KGgO=");
@@ -646,7 +691,7 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] attach dump:", JSON.stringify(attachDump));
 
         // Exercise the shell panel + export plumbing.
-        const shellDump = await win.webContents.executeJavaScript(`
+        const shellDump = await safeEval(`
           (async () => {
             toggleDock(true);
             document.querySelector('.dock-tab[data-tab="shell"]').click();
@@ -660,7 +705,7 @@ export async function runDebugHooks(win) {
         console.log("[prime-desktop] shell dump:", JSON.stringify(shellDump));
 
         // Exercise the upgrade UI: dock, preview, palette, search.
-        const uiDump = await win.webContents.executeJavaScript(`
+        const uiDump = await safeEval(`
           (async () => {
             document.getElementById("dock-toggle").click();
             await new Promise((r) => setTimeout(r, 900));
@@ -702,7 +747,7 @@ export async function runDebugHooks(win) {
             ?? "@Architect @Coder Introduce yourself in one short sentence.";
           const fanout = process.env.PRIME_DESKTOP_FANOUT === "parallel";
           const synth = process.env.PRIME_DESKTOP_SYNTH === "1";
-          await win.webContents.executeJavaScript(`
+          await safeEval(`
             setView("group");
             ${fanout ? 'document.getElementById("fanout-toggle").click();' : ""}
             ${synth ? 'document.getElementById("synth-toggle").click();' : ""}
@@ -710,7 +755,7 @@ export async function runDebugHooks(win) {
             sendPrompt();
             "group-started"
           `);
-          const baseLen = await win.webContents.executeJavaScript(
+          const baseLen = await safeEval(
             `JSON.parse(localStorage.getItem("pd_group_log_v1") ?? "[]").length`
           );
           console.log("[prime-desktop] group baseline log length:", baseLen);
@@ -718,14 +763,14 @@ export async function runDebugHooks(win) {
           let logLen = baseLen;
           while (Date.now() < deadline) {
             await new Promise((r) => setTimeout(r, 3000));
-            logLen = await win.webContents.executeJavaScript(
+            logLen = await safeEval(
               `JSON.parse(localStorage.getItem("pd_group_log_v1") ?? "[]").length`
             );
             const need = baseLen + (process.env.PRIME_DESKTOP_SYNTH === "1" ? 4 : 3);
             if (logLen >= need) break;
           }
           console.log("[prime-desktop] group log length after wait:", logLen);
-          const log = await win.webContents.executeJavaScript(
+          const log = await safeEval(
             `localStorage.getItem("pd_group_log_v1")`
           );
           console.log("[prime-desktop] group log:", log);

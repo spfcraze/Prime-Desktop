@@ -10,6 +10,7 @@ import { AgentHost } from "./agent-host.js";
 import { ProfileManager } from "./profile-manager.js";
 import { confine } from "./path-util.js";
 import { safe } from "./safe.js";
+import { searchSessionsOnDisk } from "./session-search.js";
 import { runDebugHooks } from "./debug-hooks.js";
 import { startRemoteInput } from "./remote-input.js";
 

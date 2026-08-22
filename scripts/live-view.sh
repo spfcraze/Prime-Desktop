@@ -4,6 +4,12 @@
 # Open the printed URL in any browser: click, scroll, and type into the app.
 set -e
 PORT="${1:-8090}"
+
+# kill stale instances (old apps hold ports 8090/8091 with expired tokens)
+pkill -9 -f "dist/electron ." 2>/dev/null || true
+pkill -9 -f pd-live-server 2>/dev/null || true
+pkill -9 -f pd-frame-bridge 2>/dev/null || true
+sleep 1
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TEMPLATE="$ROOT/scripts/live-view.html"
 FRAME_PNG=/tmp/prime-desktop-live.png

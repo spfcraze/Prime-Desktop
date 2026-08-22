@@ -277,7 +277,8 @@ $("palette-input").addEventListener("input", (e) => {
       list.innerHTML = "";
       if (!res.ok) { list.innerHTML = `<div class="palette-empty">${esc(res.error)}</div>`; return; }
       for (const m of res.data.matches ?? []) {
-        addResult("📄", m.title, m.snippet, () => openSession(m.path));
+        const when = m.modified ? new Date(m.modified).toLocaleDateString([], { month: "short", day: "numeric" }) : "";
+        addResult("📄", `${m.title}${when ? "  (" + when + ")" : ""}`, `__HTML__${hl(m.snippet)}`, () => openSession(m.path));
       }
       // group chat history lives outside session files
       const needle = term.toLowerCase();
@@ -301,6 +302,14 @@ $("palette-input").addEventListener("input", (e) => {
           }
         });
         if (paletteFiltered.length >= 6) break;
+      }
+      // bot name matches → quick mention actions
+      for (const p of state.profiles) {
+        if (paletteFiltered.length >= 12) break;
+        if (!p.name.toLowerCase().includes(needle)) continue;
+        addResult("🤖", `Mention @${p.name} — ${p.modelLabel ?? "default model"}`,
+          (p.persona ?? "").replace(/\s+/g, " ").slice(0, 90),
+          () => { if (state.view !== "main") setView("main"); mentionProfile(p); });
       }
       // DM histories also live outside session files
       if (typeof dmLogs !== "undefined") {
