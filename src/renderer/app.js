@@ -96,6 +96,12 @@ function timeStr() {
 function addUserBubble(text, images) {
   const wrap = document.createElement("div");
   wrap.className = "msg msg-user";
+  if (state.view === "group") {
+    const label = document.createElement("div");
+    label.className = "pf-badge";
+    label.textContent = "You";
+    wrap.appendChild(label);
+  }
   const b = document.createElement("div");
   b.className = "bubble";
   b.title = timeStr();
