@@ -1,6 +1,6 @@
 {
   "name": "prime-desktop",
-  "version": "0.3.71",
+  "version": "0.3.73",
   "description": "Desktop GUI for prime-agent on Windows and Linux",
   "type": "module",
   "main": "src/main.js",
