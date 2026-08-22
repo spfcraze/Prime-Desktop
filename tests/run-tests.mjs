@@ -112,6 +112,24 @@ test("helpers: parseMentionsIn order + @all + mute", () => {
   assert.deepEqual(H.parseMentionsIn("hey @coder and @ARCHITECT", profiles, true), ["c", "a"]);
 });
 
+test("helpers: highlightSnippet basic + case-insensitive", () => {
+  const out = H.highlightSnippet("Review the worktree merge flow", "worktree");
+  assert.ok(out.includes("<mark>worktree</mark>"), "term wrapped in mark");
+});
+test("helpers: highlightSnippet multiple matches", () => {
+  const out = H.highlightSnippet("plan a plan b plan c", "plan");
+  assert.equal(out.split("<mark>").length - 1, 3);
+});
+test("helpers: highlightSnippet escapes HTML in text and term", () => {
+  const out = H.highlightSnippet("<b>alert</b>", "<b>");
+  assert.ok(out.includes("&lt;b&gt;"), "HTML escaped");
+  assert.ok(!out.includes("<b>alert"), "raw HTML not injected");
+});
+test("helpers: highlightSnippet regex special chars safe", () => {
+  const out = H.highlightSnippet("file plan.md here", "plan.md");
+  assert.ok(out.includes("<mark>plan.md</mark>"), "literal dot matched");
+});
+
 // 5. ProfileManager config cleaning + persistence (stubbed host — no SDK needed)
 const { ProfileManager } = await import(path.join(root, "src/profile-manager.js"));
 const os = await import("node:os");

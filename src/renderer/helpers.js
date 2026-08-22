@@ -14,6 +14,29 @@ function relTime(ts) {
   return new Date(ts).toLocaleDateString([], { month: "short", day: "numeric" });
 }
 
+/** Escape text then wrap case-insensitive occurrences of term in <mark>. */
+function highlightSnippet(text, term) {
+  if (!term || !text) return escLike(text);
+  const lower = text.toLowerCase();
+  const needle = term.toLowerCase();
+  let out = "";
+  let pos = 0;
+  while (true) {
+    const idx = lower.indexOf(needle, pos);
+    if (idx === -1) { out += escLike(text.slice(pos)); break; }
+    out += escLike(text.slice(pos, idx)) + "<mark>" + escLike(text.slice(idx, idx + needle.length)) + "</mark>";
+    pos = idx + needle.length;
+  }
+  return out;
+}
+
+function escLike(s) {
+  const d = { textContent: s, innerHTML: "" };
+  // minimal entity escaping without DOM dependency
+  return String(s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
 function summarizeArgs(args) {
   try {
     const s = typeof args === "string" ? args : JSON.stringify(args);
@@ -81,5 +104,5 @@ function parseMentionsIn(text, profiles, groupView) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = { relTime, summarizeArgs, toolResultPreview, extractPaths, parseMentionsIn };
+  module.exports = { relTime, summarizeArgs, toolResultPreview, extractPaths, parseMentionsIn, highlightSnippet, escLike };
 }
