@@ -836,6 +836,15 @@ function ensureProfileAssistant(p) {
   return live;
 }
 
+function safeUsageForLifetime(usage) {
+  return {
+    input: usage?.input ?? 0,
+    output: usage?.output ?? 0,
+    cost: { total: usage?.cost?.total ?? 0 },
+    requests: 1,
+  };
+}
+
 function finalizeProfileMessage(pid, message) {
   const p = profileById(pid);
   const live = state.liveProfiles.get(pid);
@@ -843,6 +852,7 @@ function finalizeProfileMessage(pid, message) {
   const parts = Array.isArray(message?.content) ? message.content : [];
   const text = parts.filter((c) => c.type === "text").map((c) => c.text).join("\n");
   trackUsage(message?.usage, pid, p?.name);
+  if (message?.usage) api.invoke("profile:record-usage", pid, safeUsageForLifetime(message.usage));
   // Always record the reply in its conversation log, even if the user has
   // switched views and the live bubble no longer exists.
   if (p && text) {
@@ -948,15 +958,28 @@ function handleProfileEvent(pid, event) {
 
 function badgeTitleFor(p) {
   const usage = state.usageBySpeaker.get(p.id);
+  const life = normalizeLifetime(p.lifetimeUsage);
   const personaShort = (p.persona ?? "").replace(/\s+/g, " ").slice(0, 90);
+  const kfmt = (n) => n >= 1000 ? (n / 1000).toFixed(1) + "k" : String(n);
   return [
     p.modelLabel ? `model: ${p.modelLabel}` : null,
     `thinking: ${p.thinking ?? "medium"}`,
     p.worktree ? "own git worktree" : null,
     p.scheduleMinutes ? `scheduled every ${p.scheduleMinutes} min` : null,
     personaShort ? `persona: ${personaShort}` : null,
-    usage ? `this session: ↑${usage.input} ↓${usage.output} tokens · $${usage.cost.toFixed(4)} (${usage.requests} replies)` : null,
+    usage ? `this session: ↑${kfmt(usage.input)} ↓${kfmt(usage.output)} · $${usage.cost.toFixed(4)} (${usage.requests} replies)` : null,
+    life.requests ? `lifetime: ↑${kfmt(life.input)} ↓${kfmt(life.output)} · $${life.cost.toFixed(4)} (${life.requests} replies)` : null,
   ].filter(Boolean).join(" · ");
+}
+
+function normalizeLifetime(u) {
+  const v = u && typeof u === "object" ? u : {};
+  return {
+    input: Number(v.input) || 0,
+    output: Number(v.output) || 0,
+    cost: Number(v.cost) || 0,
+    requests: Number(v.requests) || 0,
+  };
 }
 
 function refreshBadgeTitles() {

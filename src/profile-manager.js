@@ -10,6 +10,23 @@ import { tmpdir } from "node:os";
 
 const THINKING_LEVELS = new Set(["off", "minimal", "low", "medium", "high", "xhigh", "max"]);
 
+function normalizeUsage(u) {
+  const v = u && typeof u === "object" ? u : {};
+  return {
+    input: Number(v.input) || 0,
+    output: Number(v.output) || 0,
+    cost: Number(v.cost) || 0,
+    requests: Number(v.requests) || 0,
+  };
+}
+
+function addUsage(total, usage) {
+  total.input += usage?.input ?? 0;
+  total.output += usage?.output ?? 0;
+  total.cost += usage?.cost?.total ?? 0;
+  total.requests += 1;
+}
+
 function git(args, cwd) {
   return execFileSync("git", args, { cwd, encoding: "utf8", timeout: 30000 });
 }
@@ -55,6 +72,7 @@ export class ProfileManager {
       worktreePath: p.worktree ? this.worktreePath(p.id, p.cwd || undefined) : null,
       cwd: p.cwd ?? null,
       muted: !!p.muted,
+      lifetimeUsage: p.lifetimeUsage ? normalizeUsage(p.lifetimeUsage) : null,
       scheduleMinutes: p.scheduleMinutes ?? null,
       schedulePrompt: p.schedulePrompt ?? null,
     }));
@@ -155,6 +173,7 @@ export class ProfileManager {
         ? Math.floor(cfg.scheduleMinutes) : null,
       schedulePrompt: (typeof cfg.schedulePrompt === "string" && cfg.schedulePrompt.trim())
         ? cfg.schedulePrompt.trim() : null,
+      lifetimeUsage: normalizeUsage(cfg.lifetimeUsage),
     };
     this.profiles.set(clean.id, clean);
     // Config changed: drop the live session so the next prompt rebuilds it.
@@ -226,6 +245,19 @@ export class ProfileManager {
     this.sessions.delete(id);
     try { entry.unsubscribe?.(); } catch {}
     try { entry.session.dispose?.(); } catch {}
+  }
+
+  recordUsage(id, usage) {
+    const cfg = this.profiles.get(id);
+    if (!cfg || !usage) return;
+    if (!cfg.lifetimeUsage) cfg.lifetimeUsage = normalizeUsage(null);
+    addUsage(cfg.lifetimeUsage, {
+      input: usage.input ?? 0,
+      output: usage.output ?? 0,
+      cost: { total: usage.cost?.total ?? 0 },
+    });
+    // persist lazily but immediately enough for crash safety
+    try { this.persist(); } catch {}
   }
 
   async compact(id) {

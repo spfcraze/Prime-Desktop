@@ -352,5 +352,20 @@ test("profiles: compact surfaces SDK errors for unknown bot", async () => {
   await assert.rejects(() => pmC.compact("no-such-bot"), /Unknown profile/);
 });
 
+test("profiles: lifetime usage accumulates + persists", () => {
+  const store = path.join(os.tmpdir(), `pd-life-${Date.now()}.json`);
+  const pmL = new ProfileManager({ sdk: {}, host: stubHost, send: () => {}, storePath: store });
+  pmL.save({ id: "lu", name: "Lifetime" });
+  pmL.recordUsage("lu", { input: 100, output: 50, cost: { total: 0.01 } });
+  pmL.recordUsage("lu", { input: 200, output: 80, cost: { total: 0.02 } });
+  const cfg = pmL.list().find((x) => x.id === "lu");
+  assert.equal(cfg.lifetimeUsage.input, 300);
+  assert.equal(cfg.lifetimeUsage.output, 130);
+  assert.equal(cfg.lifetimeUsage.cost.toFixed(2), "0.03");
+  assert.equal(cfg.lifetimeUsage.requests, 2);
+  const pmR = new ProfileManager({ sdk: {}, host: stubHost, send: () => {}, storePath: store });
+  assert.equal(pmR.list().find((x) => x.id === "lu").lifetimeUsage.input, 300);
+});
+
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
