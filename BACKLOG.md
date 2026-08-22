@@ -50,6 +50,7 @@
 - [x] 2026-08-21 README now embeds a real screenshot; version bumped to 0.3.0
 
 ## Code health (watcher turn)
+- [x] 2026-08-21 DM histories windowed (200-message window with Load earlier, scroll preserved, per-bot window reset on switch) — consistency with main/group transcripts
 - [x] 2026-08-21 addSystemNote returns its element; worktree DM hint gains a 'browse worktree' button that opens the dock Files tab at the bot's worktree
 - [x] 2026-08-21 Scheduled check-in fires now appear in the Activity feed; deps audit clean (0 vulnerabilities)
 - [x] 2026-08-21 Group chat windowing: renders the most recent 200 group messages with "Load earlier" expansion (scroll preserved); fixed double-render on expand. Verified with a synthetic 450-message log

@@ -578,14 +578,20 @@ function saveDm(pid) {
   } catch {}
 }
 
+const DM_RENDER_WINDOW = 200;
+let dmRenderWindow = DM_RENDER_WINDOW;
+let dmRenderPid = null;
+
 async function openBotDm(p) {
   if ((state.roundActive || state.parallelPending.size > 0 || dmActivePid)
       && !confirm("Bots are still working. Open the DM anyway? (running replies will land in their original chat)")) return;
+  if (state.activeBotId !== p.id) dmRenderWindow = DM_RENDER_WINDOW; // fresh view per bot switch
   dmUnread.delete(p.id);
   renderProfileList();
   loadDm(p.id);
   state.view = "bot";
   state.activeBotId = p.id;
+  dmRenderPid = p.id;
   $("group-toggle").classList.remove("active");
   $("fanout-toggle").classList.add("hidden");
   $("synth-toggle").classList.add("hidden");
@@ -594,7 +600,24 @@ async function openBotDm(p) {
   state.liveAssistant = null;
   state.liveTools.clear();
   state.liveProfiles.clear();
-  for (const m of loadDm(p.id)) renderDmMessage(p, m);
+  const log = loadDm(p.id);
+  const hidden = Math.max(0, log.length - dmRenderWindow);
+  const visible = hidden > 0 ? log.slice(hidden) : log;
+  if (hidden > 0) {
+    const more = document.createElement("button");
+    more.className = "load-earlier";
+    more.textContent = `↑ Load ${Math.min(hidden, DM_RENDER_WINDOW)} earlier messages (${hidden} hidden)`;
+    more.addEventListener("click", () => {
+      const keepTop = transcript.scrollTop;
+      const oldHeight = transcript.scrollHeight;
+      dmRenderWindow += DM_RENDER_WINDOW;
+      tInner.innerHTML = "";
+      renderDmEntries(p);
+      transcript.scrollTop = transcript.scrollHeight - oldHeight + keepTop;
+    });
+    tInner.appendChild(more);
+  }
+  for (const m of visible) renderDmMessage(p, m);
   input.placeholder = `Private chat with ${(p.emoji ?? "")} ${p.name} — Enter to send`;
   if (p.worktree) {
     const st = await api.invoke("profile:worktree:status", p.id).catch(() => null);
@@ -620,6 +643,12 @@ async function openBotDm(p) {
   updateWindowTitle();
   scrollBottom(true);
   input.focus();
+}
+
+function renderDmEntries(p) {
+  const log = loadDm(p.id);
+  const start = Math.max(0, log.length - dmRenderWindow);
+  for (const m of log.slice(start)) renderDmMessage(p, m);
 }
 
 function renderDmMessage(p, m) {
