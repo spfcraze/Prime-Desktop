@@ -43,7 +43,7 @@ Electron main process                     Renderer (sandboxed)
 
 ## Verification
 
-- `npm test` — 23 unit tests (pure logic, serialization, path security,
-  profile config, mention parsing).
-- `PRIME_DESKTOP_SHOT=<png> npx electron .` — 17-dump UI regression suite
-  (see `src/debug-hooks.js`), also run against the packaged AppImage.
+- `npm test` — 42 unit tests (pure logic, serialization, path security,
+  profile config, mention parsing, backup roundtrip, remote-input token gate).
+- `PRIME_DESKTOP_SHOT=<png> npx electron .` — UI regression suite with a DOM
+  dump and screenshots (see `src/debug-hooks.js`).

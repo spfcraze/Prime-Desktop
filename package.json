@@ -1,15 +1,27 @@
 {
   "name": "prime-desktop",
   "version": "0.4.1",
-  "description": "Desktop GUI for prime-agent on Windows and Linux",
+  "description": "Desktop GUI for prime-agent on Windows and Linux — chat, bots, group chat, file dock, and live terminal in one app.",
   "type": "module",
   "main": "src/main.js",
+  "license": "MIT",
   "scripts": {
     "start": "electron .",
     "dist:linux": "electron-builder --linux AppImage deb",
     "dist:win": "electron-builder --win nsis",
     "test": "node tests/run-tests.mjs"
   },
+  "keywords": [
+    "prime-agent",
+    "agent",
+    "ai",
+    "chat",
+    "gui",
+    "desktop",
+    "electron",
+    "coding-agent",
+    "multi-agent"
+  ],
   "dependencies": {
     "@electron/rebuild": "^4.2.0",
     "@highlightjs/cdn-assets": "^11.12.0",
@@ -25,14 +37,15 @@
     "electron-builder": "^26.0.12"
   },
   "allowScripts": {
-    "electron@37.10.3": true
+    "electron@43.4.1": true
   },
   "build": {
     "appId": "dev.prime.desktop",
     "productName": "prime-desktop",
     "files": [
       "src/**/*",
-      "package.json"
+      "package.json",
+      "LICENSE"
     ],
     "directories": {
       "output": "release"
@@ -43,7 +56,7 @@
         "deb"
       ],
       "category": "Development",
-      "maintainer": "prime-desktop contributors <prime-desktop@localhost>",
+      "maintainer": "spfcraze <spfcraze@users.noreply.github.com>",
       "icon": "build/icon.png"
     },
     "win": {
@@ -55,8 +68,15 @@
     "icon": "build/icon.png"
   },
   "author": {
-    "name": "prime-desktop contributors",
-    "email": "prime-desktop@localhost"
+    "name": "spfcraze",
+    "email": "spfcraze@users.noreply.github.com"
   },
-  "homepage": "https://github.com/PrimeIntellect-ai/prime-agent"
+  "homepage": "https://github.com/spfcraze/Prime-Desktop",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/spfcraze/Prime-Desktop.git"
+  },
+  "bugs": {
+    "url": "https://github.com/spfcraze/Prime-Desktop/issues"
+  }
 }

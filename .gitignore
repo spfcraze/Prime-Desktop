@@ -3,3 +3,8 @@
 node_modules/
 release/
 review/
+.env
+.env.*
+!.env.example
+*.local
+.DS_Store
