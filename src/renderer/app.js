@@ -706,7 +706,24 @@ async function refreshSessions() {
   else sorted.sort((a, b) => new Date(b.modified ?? 0) - new Date(a.modified ?? 0));
   sorted.sort((a, b) => (pinned.has(b.path) ? 1 : 0) - (pinned.has(a.path) ? 1 : 0));
 
-  renderSessionEmptyState(query ?? "", sorted.length);
+  // date group headers for chronological sorting
+  const showDateGroups = !query && !groupByProject && (sortBy === "date-desc");
+  if (showDateGroups && sorted.length > 3) {
+    let lastDateLabel = "";
+    for (const s of sorted) {
+      const d = s.modified ? new Date(s.modified) : null;
+      const label = d ? (d.toDateString() === new Date().toDateString() ? "Today"
+        : d.toDateString() === new Date(Date.now() - 86400000).toDateString() ? "Yesterday"
+        : d.toLocaleDateString([], { month: "short", day: "numeric" })) : "";
+      if (label !== lastDateLabel) {
+        lastDateLabel = label;
+        const hdr = document.createElement("div");
+        hdr.className = "date-group-header";
+        hdr.textContent = label;
+        list.appendChild(hdr);
+      }
+    }
+  }
 
   if (groupByProject && !query) {
     // group by project folder

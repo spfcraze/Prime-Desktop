@@ -802,7 +802,9 @@ function ensureProfileAssistant(p) {
   wrap.dataset.sender = p.name;
   const badge = document.createElement("div");
   badge.className = "pf-badge";
-  badge.innerHTML = `<span class="pf-dot" style="background:${p.color}"></span>${esc((p.emoji ?? "") + " " + p.name)}`;
+  const initial = (p.name ?? "?").charAt(0).toUpperCase();
+  badge.innerHTML = `<span class="pf-avatar" style="background:${p.color}18;border:1.5px solid ${p.color}44;color:${p.color}">${esc(initial)}</span>` +
+    `<span class="pf-status-dot" style="background:${p.color}"></span>${esc((p.emoji ?? "") + " " + p.name)}`;
   badge.dataset.pid = p.id;
   badge.title = badgeTitleFor(p);
   const handoff = document.createElement("button");
