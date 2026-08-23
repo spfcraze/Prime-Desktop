@@ -790,6 +790,8 @@ $("session-filter")?.addEventListener("input", (e) => {
   const cb = $("filter-clear");
   if (cb) cb.style.display = e.target.value ? "block" : "none";
 });
+  $("session-sort")?.addEventListener("change", () => refreshSessions());
+  $("session-group-by-project")?.addEventListener("change", () => refreshSessions());
 $("session-filter")?.addEventListener("keydown", async (e) => {
   if (e.key === "Escape") { e.target.value = ""; refreshSessions(); e.target.blur(); }
   const clearBtn = $("filter-clear");

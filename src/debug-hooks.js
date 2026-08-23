@@ -539,13 +539,20 @@ export async function runDebugHooks(win) {
             const sortSel = document.getElementById("session-sort");
             const groupCb = document.getElementById("session-group-by-project");
             if (!sortSel) return { err: "no sort select" };
-            sortSel.value = "project";
             groupCb.checked = true;
             groupCb.dispatchEvent(new Event("change"));
             await refreshSessions();
             await new Promise((r) => setTimeout(r, 300));
             const headers = [...document.querySelectorAll("#session-list .group-header")].map((x) => x.textContent);
-            return { headers: headers.slice(0, 5) };
+            const itemsWithGroup = document.querySelectorAll("#session-list .session-item").length;
+            // NOW UNCHECK — sessions should come back as flat list
+            groupCb.checked = false;
+            groupCb.dispatchEvent(new Event("change"));
+            await refreshSessions();
+            await new Promise((r) => setTimeout(r, 300));
+            const headersAfter = document.querySelectorAll("#session-list .group-header").length;
+            const itemsAfter = document.querySelectorAll("#session-list .session-item").length;
+            return { headersOnGroup: headers.slice(0, 3), itemsWithGroup, headersAfter, itemsAfter };
           })()
         `);
         console.log("[prime-desktop] sg dump:", JSON.stringify(sgDump));

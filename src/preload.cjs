@@ -17,6 +17,11 @@ contextBridge.exposeInMainWorld("primeDesktop", {
     ipcRenderer.on("term:event", handler);
     return () => ipcRenderer.removeListener("term:event", handler);
   },
+  onCliEvent: (callback) => {
+    const handler = (_event, payload) => callback(payload);
+    ipcRenderer.on("cli:event", handler);
+    return () => ipcRenderer.removeListener("cli:event", handler);
+  },
   onCmdEvent: (callback) => {
     const handler = (_event, payload) => callback(payload);
     ipcRenderer.on("cmd:event", handler);

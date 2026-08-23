@@ -237,6 +237,68 @@ app.whenReady().then(async () => {
         dms: payload.dms && typeof payload.dms === "object" ? payload.dms : {},
       };
     });
+    // CLI session viewer — spawns prime-agent with --fork to avoid lease conflicts
+    let cliProc = null;
+    handle("cli:open", async (sessionPath) => {
+      if (cliProc) { try { cliProc.kill("SIGKILL"); } catch {} cliProc = null; }
+      const cwd = host.getState().cwd;
+      const bin = "prime-agent";
+      const args = ["--fork", sessionPath];
+      // use script(1) to allocate a pseudo-TTY so the TUI renders
+      cliProc = spawn("script", ["-qec", [bin, ...args].join(" "), "/dev/null"], {
+        cwd, env: { ...process.env, TERM: "xterm-256color", FORCE_COLOR: "0" },
+      });
+      send("cli:event", { type: "started", command: `prime-agent --fork ${sessionPath}` });
+      let buffer = "";
+      cliProcess_output(cliProc);
+      function cliProcess_output(proc) {
+        proc.stdout?.on("data", (d) => {
+          buffer += d.toString();
+          // strip ANSI escape codes for clean text output
+          const clean = d.toString().replace(/\x1b\[[0-9;]*[a-zA-Z]/g, "").replace(/\r/g, "");
+          send("cli:event", { type: "data", data: clean });
+        });
+        proc.stderr?.on("data", (d) => {
+          send("cli:event", { type: "data", data: d.toString() });
+        });
+        proc.on("close", (code) => {
+          send("cli:event", { type: "exit", code });
+          if (cliProc === proc) cliProc = null;
+        });
+      }
+      return { started: true };
+    });
+    handle("cli:stop", () => {
+      if (cliProc) { try { cliProc.kill("SIGKILL"); } catch {} cliProc = null; }
+      return { stopped: true };
+    });
+    handle("session:transcript", async (sessionPath) => {
+      // read JSONL and format as readable text
+      const abs = path.resolve(sessionPath);
+      if (!abs.endsWith(".jsonl")) throw new Error("Invalid session file");
+      const content = await fsp.readFile(abs, "utf8");
+      const lines = content.split("\n").filter(Boolean);
+      const msgs = [];
+      for (const line of lines) {
+        try {
+          const obj = JSON.parse(line);
+          if (obj.type !== "message") continue;
+          const msg = obj.message ?? obj;
+          const role = msg.role;
+          if (!role || role === "system") continue;
+          const texts = [];
+          if (Array.isArray(msg.content)) {
+            for (const c of msg.content) {
+              if (c.type === "text" && c.text) texts.push(c.text);
+            }
+          } else if (typeof msg.content === "string") {
+            texts.push(msg.content);
+          }
+          if (texts.length) msgs.push({ role, text: texts.join("\n") });
+        } catch { /* skip malformed lines */ }
+      }
+      return { messages: msgs.slice(-100) }; // last 100 messages
+    });
     handle("profile:record-usage", (id, usage) => {
       if (usage && usage.__reset) { profileManager.resetLifetimeUsage(id); return { reset: true }; }
       profileManager.recordUsage(id, usage);

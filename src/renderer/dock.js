@@ -149,6 +149,27 @@ for (const t of document.querySelectorAll(".dock-tab")) {
 $("dock-toggle").addEventListener("click", () => toggleDock());
 $("dock-close").addEventListener("click", () => toggleDock(false));
 
+/* ================= CLI session viewer ================= */
+let cliBuffer = "";
+api.onCliEvent?.((e) => {
+  if (e.type === "started") {
+    cliBuffer = "";
+    // switch to shell tab and show output
+    toggleDock(true);
+    document.querySelector('.dock-tab[data-tab="shell"]').click();
+  } else if (e.type === "data") {
+    cliBuffer += e.data ?? "";
+    const el = document.getElementById("shell-output");
+    if (el) {
+      el.textContent = cliBuffer.slice(-8000);
+      el.scrollTop = el.scrollHeight;
+    }
+  } else if (e.type === "exit") {
+    const end = document.getElementById("shell-output");
+    if (end) { end.textContent += "\n[CLI exited " + (e.code ?? "?") + "]"; }
+  }
+});
+
 /* ================= shell panel ================= */
 const shellOut = $("shell-output");
 let xterm = null;
