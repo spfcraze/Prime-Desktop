@@ -753,6 +753,52 @@ function renderSessionItem(s, pinned, list) {
     togglePin(s.path);
   });
   b.addEventListener("click", () => openSession(s.path));
+// right-click context menu
+    b.addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      document.querySelectorAll(".session-ctx-menu").forEach((m) => m.remove());
+      const menu = document.createElement("div");
+      menu.className = "session-ctx-menu";
+      const items = [
+        ["\u{1F4C2} Open session", () => openSession(s.path)],
+        ["\u{1F5A5} Open in CLI (fork)", async () => {
+          toggleDock(true);
+          document.querySelector('.dock-tab[data-tab="shell"]').click();
+          const res = await api.invoke("cli:open", s.path);
+          if (!res.ok) showNotice(res.error, true);
+        }],
+        ["\u{1F4C4} View transcript", async () => {
+          const res = await api.invoke("session:transcript", s.path);
+          if (!res.ok) { showNotice(res.error, true); return; }
+          toggleDock(true);
+          document.querySelector('.dock-tab[data-tab="preview"]').click();
+          $("preview-title").textContent = "Transcript";
+          $("preview-content").innerHTML = "";
+          for (const msg of res.data.messages) {
+            const div = document.createElement("div");
+            div.style.marginBottom = "12px";
+            const who = msg.role === "user" ? "\u{1F464} You" : "\u{1F916} Agent";
+            div.innerHTML = "<b>" + who + "</b><br>" +
+              DOMPurify.sanitize(msg.text.replace(/</g, "&lt;").replace(/\n/g, "<br>"));
+            $("preview-content").appendChild(div);
+          }
+        }],
+      ];
+      menu.style.left = e.clientX + "px";
+      menu.style.top = e.clientY + "px";
+      for (const [label, fn] of items) {
+        const btn = document.createElement("button");
+        btn.className = "ctx-item";
+        btn.textContent = label;
+        btn.addEventListener("click", () => { menu.remove(); fn(); });
+        menu.appendChild(btn);
+      }
+      document.body.appendChild(menu);
+      const dismiss = (ev) => {
+        if (!menu.contains(ev.target)) { menu.remove(); document.removeEventListener("mousedown", dismiss); }
+      };
+      setTimeout(() => document.addEventListener("mousedown", dismiss), 0);
+    });
   b.addEventListener("dblclick", (e) => {
     e.stopPropagation();
     const titleEl = b.querySelector(".s-title");
