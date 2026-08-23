@@ -76,6 +76,13 @@ function createWindow() {
     },
   });
   Menu.setApplicationMenu(null);
+  win.on("ready-to-show", () => {
+    win.show();
+    win.focus();
+    win.moveTop();
+    win.setAlwaysOnTop(true);
+    setTimeout(() => { if (win && !win.isDestroyed()) win.setAlwaysOnTop(false); }, 2000);
+  });
   win.loadFile(path.join(__dirname, "renderer", "index.html"));
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:/i.test(url)) shell.openExternal(url);
