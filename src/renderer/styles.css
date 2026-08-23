@@ -75,7 +75,8 @@ body {
 .modal textarea:focus-visible,
 .modal select:focus-visible,
 #shell-input:focus-visible {
-  outline: none; /* replaced by per-control rings below */
+  outline: none; /* these controls have their own focus rings below */
+}
 
 /* ---------- scrollbars ---------- */
 ::-webkit-scrollbar { width: 6px; height: 6px; }
